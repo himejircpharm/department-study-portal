@@ -1,7 +1,53 @@
-import type { ThemeMode, UserProgressState, VideoNote } from '../types/portal';
+import type {
+  ThemeMode,
+  UserProfile,
+  UserProgressState,
+  VideoNote,
+} from '../types/portal';
 
 const PROGRESS_STORAGE_KEY = 'dept_study_portal_progress_v1';
 const THEME_STORAGE_KEY = 'dept_study_portal_theme_v1';
+const PROFILE_STORAGE_KEY = 'dept_study_portal_profile_v1';
+
+function generateClientId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function loadUserProfile(): UserProfile {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<UserProfile>;
+      if (parsed && typeof parsed.clientId === 'string' && parsed.clientId) {
+        return {
+          clientId: parsed.clientId,
+          userName: typeof parsed.userName === 'string' ? parsed.userName : '',
+          skippedPrompt: Boolean(parsed.skippedPrompt),
+        };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  const initial: UserProfile = {
+    clientId: generateClientId(),
+    userName: '',
+    skippedPrompt: false,
+  };
+  saveUserProfile(initial);
+  return initial;
+}
+
+export function saveUserProfile(profile: UserProfile): void {
+  try {
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+    // ignore
+  }
+}
 
 const DEFAULT_PROGRESS: UserProgressState = {
   watchedIds: [],

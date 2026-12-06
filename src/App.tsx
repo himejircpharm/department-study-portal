@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   GraduationCap,
   Info,
@@ -11,6 +11,7 @@ import { CourseList } from './components/CourseList';
 import { FilterBar } from './components/FilterBar';
 import { Header } from './components/Header';
 import { PlaylistView } from './components/PlaylistView';
+import { ProfileModal } from './components/ProfileModal';
 import { ProgressSummary } from './components/ProgressSummary';
 import { VideoCard } from './components/VideoCard';
 import { VideoModal } from './components/VideoModal';
@@ -21,8 +22,12 @@ import type {
   ActiveTab,
   SortOption,
   StatusFilter,
+  TrackingEventType,
+  UserProfile,
   VideoItem,
 } from './types/portal';
+import { loadUserProfile, saveUserProfile } from './utils/storage';
+import { sendTrackingEvent } from './utils/tracking';
 
 function parseDurationSeconds(duration: string): number {
   const parts = duration.split(':').map((n) => Number(n));
@@ -53,6 +58,118 @@ export function App() {
 
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+
+  const [userProfile, setUserProfile] = useState<UserProfile>(() =>
+    loadUserProfile(),
+  );
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isFirstVisitPrompt, setIsFirstVisitPrompt] = useState(false);
+
+  useEffect(() => {
+    saveUserProfile(userProfile);
+  }, [userProfile]);
+
+  useEffect(() => {
+    if (
+      !loading &&
+      config &&
+      config.trackingEndpoint?.trim() &&
+      !userProfile.userName &&
+      !userProfile.skippedPrompt
+    ) {
+      setIsFirstVisitPrompt(true);
+      setIsProfileOpen(true);
+    }
+  }, [loading, config, userProfile.userName, userProfile.skippedPrompt]);
+
+  const emitTracking = useCallback(
+    (
+      eventType: TrackingEventType,
+      overrideWatchedIds?: string[],
+      overrideUserName?: string,
+      video?: VideoItem,
+    ) => {
+      if (!config?.trackingEndpoint?.trim()) return;
+      const validIds = new Set(videos.map((v) => v.id));
+      const nextWatched = (overrideWatchedIds ?? progress.watchedIds).filter(
+        (id) => validIds.has(id),
+      );
+      sendTrackingEvent(config.trackingEndpoint, {
+        eventType,
+        clientId: userProfile.clientId,
+        userName: overrideUserName ?? userProfile.userName,
+        videoId: video?.id,
+        videoTitle: video?.title,
+        category: video?.category,
+        watchedCount: nextWatched.length,
+        totalVideos: videos.length,
+        watchedIds: nextWatched,
+        timestamp: new Date().toISOString(),
+      });
+    },
+    [config?.trackingEndpoint, videos, progress.watchedIds, userProfile],
+  );
+
+  useEffect(() => {
+    if (loading || !config?.trackingEndpoint?.trim()) return;
+    try {
+      const visitKey = 'dept_study_portal_visited_session';
+      if (sessionStorage.getItem(visitKey)) return;
+      sessionStorage.setItem(visitKey, '1');
+    } catch {
+      // ignore
+    }
+    emitTracking('visit');
+  }, [loading, config?.trackingEndpoint, emitTracking]);
+
+  const handleOpenVideo = useCallback(
+    (video: VideoItem) => {
+      setSelectedVideoId(video.id);
+      emitTracking('video_open', undefined, undefined, video);
+    },
+    [emitTracking],
+  );
+
+  const handleToggleWatched = useCallback(
+    (videoId: string) => {
+      const currentlyWatched = progress.watchedIds.includes(videoId);
+      const nextWatchedIds = currentlyWatched
+        ? progress.watchedIds.filter((id) => id !== videoId)
+        : [...progress.watchedIds, videoId];
+      toggleWatched(videoId);
+      const targetVideo = videos.find((v) => v.id === videoId);
+      emitTracking(
+        currentlyWatched ? 'unwatched' : 'watched',
+        nextWatchedIds,
+        undefined,
+        targetVideo,
+      );
+    },
+    [progress.watchedIds, toggleWatched, videos, emitTracking],
+  );
+
+  const handleSaveProfile = useCallback(
+    (name: string) => {
+      setUserProfile((prev) => ({
+        ...prev,
+        userName: name,
+        skippedPrompt: false,
+      }));
+      setIsProfileOpen(false);
+      setIsFirstVisitPrompt(false);
+      emitTracking('profile_set', undefined, name);
+    },
+    [emitTracking],
+  );
+
+  const handleSkipProfile = useCallback(() => {
+    setUserProfile((prev) => ({
+      ...prev,
+      skippedPrompt: true,
+    }));
+    setIsProfileOpen(false);
+    setIsFirstVisitPrompt(false);
+  }, []);
 
   const categories = useMemo(
     () => Array.from(new Set(videos.map((v) => v.category).filter(Boolean))),
@@ -184,8 +301,13 @@ export function App() {
       <Header
         config={config}
         theme={theme}
+        userName={userProfile.userName}
         onToggleTheme={toggleTheme}
         onOpenBackup={() => setIsBackupOpen(true)}
+        onOpenProfile={() => {
+          setIsFirstVisitPrompt(false);
+          setIsProfileOpen(true);
+        }}
       />
 
       <nav className="nav-tabs-bar" aria-label="メインメニュー">
@@ -293,8 +415,8 @@ export function App() {
                       isWatched={progress.watchedIds.includes(video.id)}
                       isFavorite={progress.favoriteIds.includes(video.id)}
                       hasNote={Boolean(progress.notes[video.id]?.text.trim())}
-                      onOpen={(v) => setSelectedVideoId(v.id)}
-                      onToggleWatched={toggleWatched}
+                      onOpen={handleOpenVideo}
+                      onToggleWatched={handleToggleWatched}
                       onToggleFavorite={toggleFavorite}
                     />
                   ))}
@@ -322,7 +444,7 @@ export function App() {
               courses={courses}
               videos={videos}
               watchedIds={progress.watchedIds}
-              onOpenVideo={(v) => setSelectedVideoId(v.id)}
+              onOpenVideo={handleOpenVideo}
             />
           )}
 
@@ -350,10 +472,19 @@ export function App() {
         }
         note={selectedVideo ? progress.notes[selectedVideo.id] : undefined}
         onClose={() => setSelectedVideoId(null)}
-        onToggleWatched={toggleWatched}
+        onToggleWatched={handleToggleWatched}
         onToggleFavorite={toggleFavorite}
         onUpdateNote={updateNote}
         onOpenPlaylistTab={() => setActiveTab('playlist')}
+      />
+
+      <ProfileModal
+        isOpen={isProfileOpen}
+        currentName={userProfile.userName}
+        isFirstVisitPrompt={isFirstVisitPrompt}
+        onSave={handleSaveProfile}
+        onSkip={handleSkipProfile}
+        onClose={() => setIsProfileOpen(false)}
       />
 
       <BackupModal

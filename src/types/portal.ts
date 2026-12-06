@@ -4,7 +4,21 @@ export interface PortalConfig {
   departmentName: string;
   playlistId: string;
   playlistUrl: string;
+  trackingEndpoint?: string;
 }
+
+export interface UserProfile {
+  clientId: string;
+  userName: string;
+  skippedPrompt?: boolean;
+}
+
+export type TrackingEventType =
+  | 'visit'
+  | 'video_open'
+  | 'watched'
+  | 'unwatched'
+  | 'profile_set';
 
 export interface VideoResource {
   label: string;

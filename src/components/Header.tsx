@@ -1,18 +1,22 @@
-import { BookOpen, Download, Moon, Sun } from 'lucide-react';
+import { BookOpen, Download, Moon, Sun, User } from 'lucide-react';
 import type { PortalConfig, ThemeMode } from '../types/portal';
 
 interface HeaderProps {
   config: PortalConfig;
   theme: ThemeMode;
+  userName: string;
   onToggleTheme: () => void;
   onOpenBackup: () => void;
+  onOpenProfile: () => void;
 }
 
 export function Header({
   config,
   theme,
+  userName,
   onToggleTheme,
   onOpenBackup,
+  onOpenProfile,
 }: HeaderProps) {
   return (
     <header className="site-header">
@@ -33,6 +37,17 @@ export function Header({
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onOpenProfile}
+            title="利用者名を設定・変更"
+          >
+            <User size={16} />
+            <span className="icon-btn-label">
+              {userName ? userName : '利用者名を設定'}
+            </span>
+          </button>
           <button
             type="button"
             className="icon-btn"
