@@ -16,7 +16,10 @@ var LOG_SHEET = '操作ログ';
 
 function doGet() {
   return ContentService.createTextOutput(
-    JSON.stringify({ status: 'ok', message: 'Study Portal Tracking API is running' })
+    JSON.stringify({
+      status: 'ok',
+      message: 'Study Portal Tracking API is running (auto-recalc enabled)'
+    })
   ).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -43,16 +46,19 @@ function doPost(e) {
     var progressPct = totalVideos > 0 ? Math.round((watchedCount / totalVideos) * 100) : 0;
     var watchedIdsText = Array.isArray(data.watchedIds) ? data.watchedIds.join(', ') : '';
 
+    var summarySheet = ss.getSheetByName(SUMMARY_SHEET);
+    ensureSummaryTotalRow_(summarySheet, totalVideos);
+
+    var progressSheet = ss.getSheetByName(PROGRESS_SHEET);
     updateProgressSheet_(
-      ss.getSheetByName(PROGRESS_SHEET),
+      progressSheet,
       clientId,
       userName,
       watchedCount,
-      totalVideos,
-      progressPct,
       now,
       watchedIdsText
     );
+    syncExistingProgressFormulas_(progressSheet);
 
     appendLogSheet_(
       ss.getSheetByName(LOG_SHEET),
@@ -115,15 +121,27 @@ function ensureSheets_(ss) {
   var summarySheet = ss.getSheetByName(SUMMARY_SHEET);
   if (!summarySheet) {
     summarySheet = ss.insertSheet(SUMMARY_SHEET, 0);
-    summarySheet.getRange('A1:B6').setValues([
+    summarySheet.getRange('A1:B7').setValues([
       ['指標', '値'],
       ['総閲覧者数（ユニーク人数）', '=COUNTA(\'進捗一覧\'!A2:A)'],
       ['職員番号登録済み人数', '=COUNTIFS(\'進捗一覧\'!A2:A,"<>",\'進捗一覧\'!B2:B,"<>未設定")'],
       ['平均進捗率(%)', '=IFERROR(ROUND(AVERAGE(\'進捗一覧\'!E2:E),1),0)'],
       ['全動画完了者数(100%)', '=COUNTIF(\'進捗一覧\'!E2:E,100)'],
-      ['累計操作イベント数', '=COUNTA(\'操作ログ\'!A2:A)']
+      ['累計操作イベント数', '=COUNTA(\'操作ログ\'!A2:A)'],
+      ['現在の全動画数', 0]
     ]);
     summarySheet.setFrozenRows(1);
+  }
+}
+
+function ensureSummaryTotalRow_(summarySheet, totalVideos) {
+  if (!summarySheet) return;
+  var label = summarySheet.getRange('A7').getValue();
+  if (label !== '現在の全動画数') {
+    summarySheet.getRange('A7').setValue('現在の全動画数');
+  }
+  if (totalVideos > 0) {
+    summarySheet.getRange('B7').setValue(totalVideos);
   }
 }
 
@@ -132,8 +150,6 @@ function updateProgressSheet_(
   clientId,
   userName,
   watchedCount,
-  totalVideos,
-  progressPct,
   now,
   watchedIdsText
 ) {
@@ -150,20 +166,44 @@ function updateProgressSheet_(
     }
   }
 
-  var rowValues = [[
+  if (targetRow === -1) {
+    targetRow = lastRow + 1;
+  }
+
+  var totalFormula = "='サマリー'!$B$7";
+  var pctFormula = "=IFERROR(MIN(100,ROUND(C" + targetRow + "/'サマリー'!$B$7*100,0)),0)";
+
+  sheet.getRange(targetRow, 1, 1, 7).setValues([[
     clientId,
     userName,
     watchedCount,
-    totalVideos,
-    progressPct,
+    totalFormula,
+    pctFormula,
     now,
     watchedIdsText
-  ]];
+  ]]);
+}
 
-  if (targetRow === -1) {
-    sheet.getRange(lastRow + 1, 1, 1, 7).setValues(rowValues);
-  } else {
-    sheet.getRange(targetRow, 1, 1, 7).setValues(rowValues);
+function syncExistingProgressFormulas_(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  var formulas = sheet.getRange(2, 4, lastRow - 1, 2).getFormulas();
+  var updates = [];
+  var needsUpdate = false;
+
+  for (var i = 0; i < formulas.length; i++) {
+    var rowNum = i + 2;
+    var expectedD = "='サマリー'!$B$7";
+    var expectedE = "=IFERROR(MIN(100,ROUND(C" + rowNum + "/'サマリー'!$B$7*100,0)),0)";
+    if (formulas[i][0] !== expectedD || formulas[i][1] !== expectedE) {
+      needsUpdate = true;
+    }
+    updates.push([expectedD, expectedE]);
+  }
+
+  if (needsUpdate) {
+    sheet.getRange(2, 4, lastRow - 1, 2).setFormulas(updates);
   }
 }
 
