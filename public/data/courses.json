@@ -52,5 +52,24 @@
       "emergency-05",
       "emergency-06"
     ]
+  },
+  {
+    "id": "course-pharmacotherapy-2025",
+    "title": "薬物療法集中講義2025 コース",
+    "description": "感染症・TDM、乳癌、医療倫理・統計、小児、リウマチ、循環器、腎臓、産婦人科まで幅広い専門領域の薬物療法を体系的に学ぶ全10回の集中講義コースです。",
+    "level": "上級",
+    "estimatedTime": "約9時間33分",
+    "videoIds": [
+      "pharmacotherapy2025-01",
+      "pharmacotherapy2025-02",
+      "pharmacotherapy2025-03",
+      "pharmacotherapy2025-04",
+      "pharmacotherapy2025-05",
+      "pharmacotherapy2025-06",
+      "pharmacotherapy2025-07",
+      "pharmacotherapy2025-08",
+      "pharmacotherapy2025-09",
+      "pharmacotherapy2025-10"
+    ]
   }
 ]
