@@ -1,0 +1,18 @@
+[
+  {
+    "id": "course-onboarding",
+    "title": "新任メンバー向け 基礎マスターコース",
+    "description": "配属後まず最初に押さえておきたい環境構築・セキュリティ・業務効率化の3本を順番に視聴できる推奨コースです。",
+    "level": "初級",
+    "estimatedTime": "約58分",
+    "videoIds": ["sample-01", "sample-04", "sample-02"]
+  },
+  {
+    "id": "course-skillup",
+    "title": "AI・データ活用 ステップアップコース",
+    "description": "データ可視化から生成AI活用、ナレッジ共有まで、日々の業務の質を高める実践的な学習コースです。",
+    "level": "中級〜上級",
+    "estimatedTime": "約82分",
+    "videoIds": ["sample-03", "sample-05", "sample-06"]
+  }
+]

@@ -1,0 +1,54 @@
+export interface PortalConfig {
+  siteTitle: string;
+  siteDescription: string;
+  departmentName: string;
+  playlistId: string;
+  playlistUrl: string;
+}
+
+export interface VideoResource {
+  label: string;
+  url: string;
+}
+
+export type VideoLevel = '初級' | '中級' | '上級';
+
+export interface VideoItem {
+  id: string;
+  youtubeUrl: string;
+  title: string;
+  description: string;
+  category: string;
+  tags: string[];
+  duration: string;
+  speaker: string;
+  publishedAt: string;
+  level: VideoLevel | string;
+  isSample?: boolean;
+  resources: VideoResource[];
+}
+
+export interface CourseItem {
+  id: string;
+  title: string;
+  description: string;
+  level: string;
+  estimatedTime: string;
+  videoIds: string[];
+}
+
+export interface VideoNote {
+  text: string;
+  updatedAt: string;
+}
+
+export interface UserProgressState {
+  watchedIds: string[];
+  favoriteIds: string[];
+  notes: Record<string, VideoNote>;
+}
+
+export type StatusFilter = 'all' | 'unwatched' | 'watched' | 'favorite' | 'noted';
+export type SortOption = 'newest' | 'oldest' | 'title' | 'duration';
+export type ActiveTab = 'library' | 'courses' | 'playlist';
+export type ThemeMode = 'light' | 'dark';

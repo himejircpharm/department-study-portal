@@ -1,0 +1,115 @@
+[
+  {
+    "id": "sample-01",
+    "youtubeUrl": "",
+    "title": "【見本】部内勉強会の歩き方と環境構築ガイド",
+    "description": "新しく配属されたメンバー向けに、部署内の開発環境・ツール・情報共有のルールを解説した見本データです。実際の限定公開動画URLを設定すると、ここから直接再生できるようになります。",
+    "category": "オンボーディング",
+    "tags": ["入門", "環境構築", "必聴"],
+    "duration": "18:30",
+    "speaker": "田中 太郎",
+    "publishedAt": "2026-04-10",
+    "level": "初級",
+    "isSample": true,
+    "resources": [
+      {
+        "label": "説明スライド（見本リンク）",
+        "url": "https://example.com/slides/onboarding"
+      },
+      {
+        "label": "セットアップ手順書（見本リンク）",
+        "url": "https://example.com/docs/setup"
+      }
+    ]
+  },
+  {
+    "id": "sample-02",
+    "youtubeUrl": "",
+    "title": "【見本】日常業務を自動化するスクリプト実践",
+    "description": "定型レポートの作成やデータ集計を自動化し、作業時間を削減するための実践テクニックを紹介しています。",
+    "category": "業務効率化",
+    "tags": ["自動化", "スクリプト", "実務"],
+    "duration": "24:15",
+    "speaker": "佐藤 花子",
+    "publishedAt": "2026-05-08",
+    "level": "初級",
+    "isSample": true,
+    "resources": [
+      {
+        "label": "サンプルコード集（見本リンク）",
+        "url": "https://example.com/repo/automation-samples"
+      }
+    ]
+  },
+  {
+    "id": "sample-03",
+    "youtubeUrl": "",
+    "title": "【見本】データ分析の基礎と可視化ベストプラクティス",
+    "description": "ログデータやKPIを正しく読み解き、伝わるグラフ・ダッシュボードを作成するためのポイントを解説します。",
+    "category": "データ活用",
+    "tags": ["分析", "可視化", "KPI"],
+    "duration": "32:00",
+    "speaker": "鈴木 一郎",
+    "publishedAt": "2026-06-12",
+    "level": "中級",
+    "isSample": true,
+    "resources": [
+      {
+        "label": "講義スライド（見本リンク）",
+        "url": "https://example.com/slides/data-viz"
+      }
+    ]
+  },
+  {
+    "id": "sample-04",
+    "youtubeUrl": "",
+    "title": "【見本】安全な情報管理とセキュリティチェックリスト",
+    "description": "限定公開資料や顧客・社内データの取り扱い時に気をつけるべきセキュリティ原則とインシデント予防策をまとめています。",
+    "category": "セキュリティ",
+    "tags": ["セキュリティ", "必聴", "コンプライアンス"],
+    "duration": "15:40",
+    "speaker": "高橋 健太",
+    "publishedAt": "2026-07-03",
+    "level": "初級",
+    "isSample": true,
+    "resources": [
+      {
+        "label": "チェックリストPDF（見本リンク）",
+        "url": "https://example.com/docs/security-checklist"
+      }
+    ]
+  },
+  {
+    "id": "sample-05",
+    "youtubeUrl": "",
+    "title": "【見本】生成AIを活用した調査・ドキュメント作成術",
+    "description": "プロンプト設計のコツや、社内ドキュメントの要約・レビュー支援に生成AIを安全に組み込む実践事例を紹介します。",
+    "category": "AI活用",
+    "tags": ["生成AI", "ドキュメント", "効率化"],
+    "duration": "28:50",
+    "speaker": "伊藤 美咲",
+    "publishedAt": "2026-08-21",
+    "level": "中級",
+    "isSample": true,
+    "resources": [
+      {
+        "label": "プロンプトテンプレート集（見本リンク）",
+        "url": "https://example.com/docs/ai-prompts"
+      }
+    ]
+  },
+  {
+    "id": "sample-06",
+    "youtubeUrl": "",
+    "title": "【見本】プロジェクト振り返りとナレッジ共有の型",
+    "description": "プロジェクト完了後のKPT振り返りを次の改善につなげ、部署の資産としてドキュメント化するノウハウを共有します。",
+    "category": "チーム開発",
+    "tags": ["振り返り", "ナレッジ", "進行管理"],
+    "duration": "21:10",
+    "speaker": "渡辺 誠",
+    "publishedAt": "2026-09-18",
+    "level": "上級",
+    "isSample": true,
+    "resources": []
+  }
+]
