@@ -1,25 +1,25 @@
 :root {
-  --bg-page: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-subtle: #f1f5f9;
-  --bg-surface-hover: #f8fafc;
-  --text-primary: #0f172a;
+  --bg-page: #e5eaf0;
+  --bg-surface: #f2f5f8;
+  --bg-surface-subtle: #e2e8f0;
+  --bg-surface-hover: #e8edf3;
+  --text-primary: #1e293b;
   --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-color: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --text-muted: #5b6b80;
+  --border-color: #cfd8e3;
+  --border-strong: #b4c2d3;
 
   --color-primary: #1d4ed8;
   --color-primary-hover: #1e40af;
-  --color-primary-soft: #eff6ff;
-  --color-primary-border: #bfdbfe;
+  --color-primary-soft: #dce8fb;
+  --color-primary-border: #a8c6f5;
 
   --color-success: #059669;
-  --color-success-soft: #ecfdf5;
+  --color-success-soft: #d6f2e7;
   --color-warning: #d97706;
-  --color-warning-soft: #fffbeb;
+  --color-warning-soft: #f9eccb;
   --color-danger: #dc2626;
-  --color-danger-soft: #fef2f2;
+  --color-danger-soft: #fadede;
 
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
