@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   GraduationCap,
-  Info,
   LayoutGrid,
-  ListVideo,
   VideoOff,
 } from 'lucide-react';
 import { BackupModal } from './components/BackupModal';
 import { CourseList } from './components/CourseList';
 import { FilterBar } from './components/FilterBar';
 import { Header } from './components/Header';
-import { PlaylistView } from './components/PlaylistView';
 import { ProfileModal } from './components/ProfileModal';
 import { ProgressSummary } from './components/ProgressSummary';
 import { VideoCard } from './components/VideoCard';
@@ -181,11 +178,6 @@ export function App() {
     [videos],
   );
 
-  const hasOnlySamples = useMemo(
-    () => videos.length > 0 && videos.every((v) => v.isSample),
-    [videos],
-  );
-
   const filteredVideos = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
@@ -331,40 +323,11 @@ export function App() {
             <span>学習コース</span>
             <span className="tab-count">{courses.length}</span>
           </button>
-
-          <button
-            type="button"
-            className={`nav-tab ${activeTab === 'playlist' ? 'active' : ''}`}
-            onClick={() => setActiveTab('playlist')}
-          >
-            <ListVideo size={17} />
-            <span>再生リスト丸ごと視聴</span>
-          </button>
         </div>
       </nav>
 
       <main className="main-content">
         <div className="container">
-          {hasOnlySamples && activeTab !== 'playlist' && (
-            <div className="notice-banner">
-              <div className="notice-banner-content">
-                <Info size={18} />
-                <p>
-                  現在は見本データが表示されています。実際の限定公開動画をすぐに視聴したい場合は「再生リスト丸ごと視聴」をご利用ください。個別動画は
-                  <code>public/data/videos.json</code> にURLを追記すると反映されます。
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => setActiveTab('playlist')}
-              >
-                <ListVideo size={16} />
-                再生リストを開く
-              </button>
-            </div>
-          )}
-
           {activeTab === 'library' && (
             <>
               <ProgressSummary
@@ -447,8 +410,6 @@ export function App() {
               onOpenVideo={handleOpenVideo}
             />
           )}
-
-          {activeTab === 'playlist' && <PlaylistView config={config} />}
         </div>
       </main>
 
@@ -475,7 +436,6 @@ export function App() {
         onToggleWatched={handleToggleWatched}
         onToggleFavorite={toggleFavorite}
         onUpdateNote={updateNote}
-        onOpenPlaylistTab={() => setActiveTab('playlist')}
       />
 
       <ProfileModal

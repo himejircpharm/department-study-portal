@@ -4,7 +4,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
-  ListVideo,
+  PlayCircle,
   Star,
   User,
   X,
@@ -21,7 +21,6 @@ interface VideoModalProps {
   onToggleWatched: (videoId: string) => void;
   onToggleFavorite: (videoId: string) => void;
   onUpdateNote: (videoId: string, text: string) => void;
-  onOpenPlaylistTab: () => void;
 }
 
 export function VideoModal({
@@ -33,7 +32,6 @@ export function VideoModal({
   onToggleWatched,
   onToggleFavorite,
   onUpdateNote,
-  onOpenPlaylistTab,
 }: VideoModalProps) {
   useEffect(() => {
     if (!video) return;
@@ -85,23 +83,12 @@ export function VideoModal({
             </div>
           ) : (
             <div className="sample-player-box">
-              <ListVideo size={42} />
+              <PlayCircle size={42} />
               <p>
-                これはポータル構成確認用の見本データです。設定ファイル（
+                有効な YouTube 動画 URL が設定されていません。設定ファイル（
                 <code>public/data/videos.json</code>
-                ）に実際のYouTube動画URLを登録すると、このエリアに動画プレイヤーが表示されます。
+                ）に YouTube 動画 URL を登録すると、このエリアに動画プレイヤーが表示されます。
               </p>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  onClose();
-                  onOpenPlaylistTab();
-                }}
-              >
-                <ListVideo size={16} />
-                実際の再生リストを視聴する
-              </button>
             </div>
           )}
 

@@ -64,5 +64,5 @@ export interface UserProgressState {
 
 export type StatusFilter = 'all' | 'unwatched' | 'watched' | 'favorite' | 'noted';
 export type SortOption = 'newest' | 'oldest' | 'title' | 'duration';
-export type ActiveTab = 'library' | 'courses' | 'playlist';
+export type ActiveTab = 'library' | 'courses';
 export type ThemeMode = 'light' | 'dark';
