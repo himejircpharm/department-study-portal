@@ -1,18 +1,56 @@
 [
   {
-    "id": "course-onboarding",
-    "title": "新任メンバー向け 基礎マスターコース",
-    "description": "配属後まず最初に押さえておきたい環境構築・セキュリティ・業務効率化の3本を順番に視聴できる推奨コースです。",
+    "id": "course-antibiotics",
+    "title": "ストーリーで語る抗菌薬 コース",
+    "description": "抗菌薬の基本から使い分けまでをストーリー形式で順を追って学べる全11回のコースです。",
     "level": "初級",
-    "estimatedTime": "約58分",
-    "videoIds": ["sample-01", "sample-04", "sample-02"]
+    "estimatedTime": "約74分",
+    "videoIds": [
+      "antibiotics-01",
+      "antibiotics-02",
+      "antibiotics-03",
+      "antibiotics-04",
+      "antibiotics-05",
+      "antibiotics-06",
+      "antibiotics-07",
+      "antibiotics-08",
+      "antibiotics-09",
+      "antibiotics-10",
+      "antibiotics-11"
+    ]
   },
   {
-    "id": "course-skillup",
-    "title": "AI・データ活用 ステップアップコース",
-    "description": "データ可視化から生成AI活用、ナレッジ共有まで、日々の業務の質を高める実践的な学習コースです。",
-    "level": "中級〜上級",
-    "estimatedTime": "約82分",
-    "videoIds": ["sample-03", "sample-05", "sample-06"]
+    "id": "course-nutrition",
+    "title": "研修医のための栄養・輸液 コース",
+    "description": "臨床で必須となる栄養管理・輸液設計の基礎と実践を第1回から順番に学ぶ全10回のコースです。",
+    "level": "初級",
+    "estimatedTime": "約147分",
+    "videoIds": [
+      "nutrition-01",
+      "nutrition-02",
+      "nutrition-03",
+      "nutrition-04",
+      "nutrition-05",
+      "nutrition-06",
+      "nutrition-07",
+      "nutrition-08",
+      "nutrition-09",
+      "nutrition-10"
+    ]
+  },
+  {
+    "id": "course-emergency",
+    "title": "救急問答 コース（電解質異常・急性期対応）",
+    "description": "K・Na・Caの電解質異常からアナフィラキシー・薬物中毒まで、救急現場の問答形式で学ぶ全6回のコースです。",
+    "level": "中級",
+    "estimatedTime": "約148分",
+    "videoIds": [
+      "emergency-01",
+      "emergency-02",
+      "emergency-03",
+      "emergency-04",
+      "emergency-05",
+      "emergency-06"
+    ]
   }
 ]
