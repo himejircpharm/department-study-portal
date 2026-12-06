@@ -63,7 +63,7 @@ GitHub リポジトリ上の設定ファイル（JSON）を編集して `main` �
 3. 右上の「デプロイ」→「新しいデプロイ」から種類「ウェブアプリ」を選び、以下を設定してデプロイします。
    - 次のユーザーとして実行: 自分
    - アクセスできるユーザー: 全員
-4. 発行されたウェブアプリ URL（`https://script.google.com/macros/s/.../exec`）を `public/data/portal-config.json` の `trackingEndpoint` に設定してコミットすると、サイト初回訪問時に利用者名の入力ダイアログが表示され、スプレッドシートの「サマリー」「進捗一覧」「操作ログ」に自動集計されます。
+4. 発行されたウェブアプリ URL（`https://script.google.com/macros/s/.../exec`）を `public/data/portal-config.json` の `trackingEndpoint` に設定してコミットすると、サイト初回訪問時に職員番号の入力ダイアログが表示され、スプレッドシートの「サマリー」「進捗一覧」「操作ログ」に自動集計されます。
 
 ## ローカルでの開発・動作確認
 

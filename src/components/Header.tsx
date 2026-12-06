@@ -41,11 +41,11 @@ export function Header({
             type="button"
             className="icon-btn"
             onClick={onOpenProfile}
-            title="利用者名を設定・変更"
+            title="職員番号を設定・変更"
           >
             <User size={16} />
             <span className="icon-btn-label">
-              {userName ? userName : '利用者名を設定'}
+              {userName ? `職員番号: ${userName}` : '職員番号を設定'}
             </span>
           </button>
           <button

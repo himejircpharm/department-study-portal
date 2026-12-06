@@ -85,7 +85,7 @@ function ensureSheets_(ss) {
     progressSheet = ss.insertSheet(PROGRESS_SHEET);
     progressSheet.appendRow([
       '利用者ID',
-      '利用者名',
+      '職員番号',
       '視聴済み本数',
       '全動画数',
       '進捗率(%)',
@@ -102,7 +102,7 @@ function ensureSheets_(ss) {
       '日時',
       'イベント',
       '利用者ID',
-      '利用者名',
+      '職員番号',
       '動画ID',
       '動画タイトル',
       'カテゴリ',
@@ -118,7 +118,7 @@ function ensureSheets_(ss) {
     summarySheet.getRange('A1:B6').setValues([
       ['指標', '値'],
       ['総閲覧者数（ユニーク人数）', '=COUNTA(\'進捗一覧\'!A2:A)'],
-      ['名前登録済み人数', '=COUNTIFS(\'進捗一覧\'!A2:A,"<>",\'進捗一覧\'!B2:B,"<>未設定")'],
+      ['職員番号登録済み人数', '=COUNTIFS(\'進捗一覧\'!A2:A,"<>",\'進捗一覧\'!B2:B,"<>未設定")'],
       ['平均進捗率(%)', '=IFERROR(ROUND(AVERAGE(\'進捗一覧\'!E2:E),1),0)'],
       ['全動画完了者数(100%)', '=COUNTIF(\'進捗一覧\'!E2:E,100)'],
       ['累計操作イベント数', '=COUNTA(\'操作ログ\'!A2:A)']

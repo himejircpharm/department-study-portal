@@ -49,7 +49,7 @@ export function ProfileModal({
     >
       <div className="modal-panel narrow">
         <div className="modal-header">
-          <h2 id="profile-modal-title">利用者名の設定</h2>
+          <h2 id="profile-modal-title">職員番号の設定</h2>
           {!isFirstVisitPrompt && (
             <button
               type="button"
@@ -64,7 +64,7 @@ export function ProfileModal({
 
         <form className="modal-body" onSubmit={handleSubmit}>
           <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-            部署内の学習進捗を把握するため、お名前（または職員番号・ニックネーム）を入力してください。いつでも画面右上のボタンから変更できます。
+            部署内の学習進捗を把握するため、職員番号を入力してください（氏名の入力は不要です）。いつでも画面右上のボタンから変更できます。
           </p>
 
           <div>
@@ -77,16 +77,16 @@ export function ProfileModal({
                 marginBottom: 6,
               }}
             >
-              お名前（表示名）
+              職員番号
             </label>
             <input
               id="portal-user-name"
               type="text"
               className="text-input"
-              placeholder="例: 山田 太郎"
+              placeholder="例: 12345"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
-              maxLength={40}
+              maxLength={20}
               autoFocus
             />
           </div>
