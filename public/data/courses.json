@@ -90,5 +90,23 @@
       "clinical-research2025-07",
       "clinical-research2025-08"
     ]
+  },
+  {
+    "id": "course-pregnancy-consult",
+    "title": "妊娠・授乳中の処方コンサルト コース",
+    "description": "妊娠中・授乳中の薬物療法や処方コンサルト対応を順を追って学べるコースです。",
+    "level": "中級",
+    "estimatedTime": "約130分",
+    "videoIds": [
+      "pregnancy-consult-01",
+      "pregnancy-consult-02",
+      "pregnancy-consult-04",
+      "pregnancy-consult-05",
+      "pregnancy-consult-06",
+      "pregnancy-consult-07",
+      "pregnancy-consult-08",
+      "pregnancy-consult-09",
+      "pregnancy-consult-10"
+    ]
   }
 ]
