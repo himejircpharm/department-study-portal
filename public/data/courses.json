@@ -109,5 +109,32 @@
       "pregnancy-consult-09",
       "pregnancy-consult-10"
     ]
+  },
+  {
+    "id": "course-sudo-fluid",
+    "title": "Dr 須藤の輸液大盤解説 コース",
+    "description": "臨床で役立つ輸液の考え方を大盤解説形式でじっくり学ぶコースです。",
+    "level": "中級",
+    "estimatedTime": "約166分",
+    "videoIds": [
+      "sudo-fluid-01",
+      "sudo-fluid-02",
+      "sudo-fluid-03",
+      "sudo-fluid-04",
+      "sudo-fluid-05",
+      "sudo-fluid-06",
+      "sudo-fluid-08"
+    ]
+  },
+  {
+    "id": "course-fluid-basic",
+    "title": "輸液（基本） コース",
+    "description": "輸液の基本的考え方から水・Naバランスまで基礎をしっかり学ぶコースです。",
+    "level": "初級",
+    "estimatedTime": "約110分",
+    "videoIds": [
+      "fluid-basic-01",
+      "fluid-basic-02"
+    ]
   }
 ]
