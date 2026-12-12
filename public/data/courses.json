@@ -113,9 +113,9 @@
   {
     "id": "course-sudo-fluid",
     "title": "Dr 須藤の輸液大盤解説 コース",
-    "description": "臨床で役立つ輸液の考え方を大盤解説形式でじっくり学ぶコースです。",
+    "description": "臨床で役立つ輸液の考え方を大盤解説形式でじっくり学ぶ全8回のコースです。",
     "level": "中級",
-    "estimatedTime": "約166分",
+    "estimatedTime": "約192分",
     "videoIds": [
       "sudo-fluid-01",
       "sudo-fluid-02",
@@ -123,6 +123,7 @@
       "sudo-fluid-04",
       "sudo-fluid-05",
       "sudo-fluid-06",
+      "sudo-fluid-07",
       "sudo-fluid-08"
     ]
   },

@@ -819,6 +819,19 @@
     "resources": []
   },
   {
+    "id": "sudo-fluid-07",
+    "youtubeUrl": "https://www.youtube.com/watch?v=JJyWzgYLVsc",
+    "title": "Dr 須藤の輸液大盤解説 7",
+    "description": "「Dr 須藤の輸液大盤解説」シリーズ 第7回です。",
+    "category": "Dr 須藤の輸液大盤解説",
+    "tags": ["輸液", "電解質", "大盤解説"],
+    "duration": "25:56",
+    "speaker": "HRC-PH",
+    "publishedAt": "2026-12-11",
+    "level": "中級",
+    "resources": []
+  },
+  {
     "id": "sudo-fluid-08",
     "youtubeUrl": "https://www.youtube.com/watch?v=X0vNVvMy0BU",
     "title": "Dr 須藤の輸液大盤解説 8",
