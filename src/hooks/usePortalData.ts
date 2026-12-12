@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import type { CourseItem, PortalConfig, VideoItem } from '../types/portal';
+import { useCallback, useEffect, useState } from 'react';
+import type {
+  CourseItem,
+  EncryptedPortalPayload,
+  PortalConfig,
+  VideoItem,
+} from '../types/portal';
+import { decryptPortalBundle } from '../utils/auth';
 
 interface PortalDataState {
   config: PortalConfig | null;
@@ -7,37 +13,57 @@ interface PortalDataState {
   courses: CourseItem[];
   loading: boolean;
   error: string | null;
+  dataReady: boolean;
 }
 
-export function usePortalData(): PortalDataState {
+export function usePortalData() {
   const [state, setState] = useState<PortalDataState>({
     config: null,
     videos: [],
     courses: [],
     loading: true,
     error: null,
+    dataReady: false,
   });
 
   useEffect(() => {
     let cancelled = false;
 
-    async function fetchAll() {
+    async function fetchConfigAndPublicData() {
       try {
-        const [configRes, videosRes, coursesRes] = await Promise.all([
-          fetch('./data/portal-config.json'),
+        const configRes = await fetch('./data/portal-config.json');
+        if (!configRes.ok) {
+          throw new Error('設定データの読み込みに失敗しました。');
+        }
+        const config = (await configRes.json()) as PortalConfig;
+
+        if (config.authRequired) {
+          if (!cancelled) {
+            setState({
+              config,
+              videos: [],
+              courses: [],
+              loading: false,
+              error: null,
+              dataReady: false,
+            });
+          }
+          return;
+        }
+
+        const [videosRes, coursesRes] = await Promise.all([
           fetch('./data/videos.json'),
           fetch('./data/courses.json'),
         ]);
 
-        if (!configRes.ok || !videosRes.ok || !coursesRes.ok) {
-          throw new Error('設定データまたは動画データの読み込みに失敗しました。');
+        if (!videosRes.ok || !coursesRes.ok) {
+          throw new Error('動画データの読み込みに失敗しました。');
         }
 
-        const [config, videos, courses] = (await Promise.all([
-          configRes.json(),
+        const [videos, courses] = (await Promise.all([
           videosRes.json(),
           coursesRes.json(),
-        ])) as [PortalConfig, VideoItem[], CourseItem[]];
+        ])) as [VideoItem[], CourseItem[]];
 
         if (!cancelled) {
           setState({
@@ -46,6 +72,7 @@ export function usePortalData(): PortalDataState {
             courses: Array.isArray(courses) ? courses : [],
             loading: false,
             error: null,
+            dataReady: true,
           });
         }
       } catch (err) {
@@ -62,11 +89,55 @@ export function usePortalData(): PortalDataState {
       }
     }
 
-    fetchAll();
+    fetchConfigAndPublicData();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  return state;
+  const loadEncryptedData = useCallback(async (decryptionKey: string) => {
+    const res = await fetch('./data/portal-data.enc.json');
+    if (!res.ok) {
+      throw new Error('暗号化データの読み込みに失敗しました。');
+    }
+    const payload = (await res.json()) as EncryptedPortalPayload;
+    const bundle = await decryptPortalBundle(payload, decryptionKey);
+
+    setState((prev) => ({
+      ...prev,
+      config: prev.config
+        ? {
+            ...prev.config,
+            playlistId: bundle.playlistId || prev.config.playlistId,
+            playlistUrl: bundle.playlistUrl || prev.config.playlistUrl,
+          }
+        : prev.config,
+      videos: bundle.videos,
+      courses: bundle.courses,
+      dataReady: true,
+      error: null,
+    }));
+  }, []);
+
+  const clearPortalData = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      config: prev.config
+        ? {
+            ...prev.config,
+            playlistId: '',
+            playlistUrl: '',
+          }
+        : prev.config,
+      videos: [],
+      courses: [],
+      dataReady: false,
+    }));
+  }, []);
+
+  return {
+    ...state,
+    loadEncryptedData,
+    clearPortalData,
+  };
 }

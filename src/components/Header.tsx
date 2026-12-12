@@ -1,22 +1,26 @@
-import { BookOpen, Download, Moon, Sun, User } from 'lucide-react';
+import { BookOpen, Download, LogOut, Moon, Sun, User } from 'lucide-react';
 import type { PortalConfig, ThemeMode } from '../types/portal';
 
 interface HeaderProps {
   config: PortalConfig;
   theme: ThemeMode;
   userName: string;
+  authRequired?: boolean;
   onToggleTheme: () => void;
   onOpenBackup: () => void;
   onOpenProfile: () => void;
+  onLogout?: () => void;
 }
 
 export function Header({
   config,
   theme,
   userName,
+  authRequired = false,
   onToggleTheme,
   onOpenBackup,
   onOpenProfile,
+  onLogout,
 }: HeaderProps) {
   return (
     <header className="site-header">
@@ -37,17 +41,39 @@ export function Header({
         </div>
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onOpenProfile}
-            title="職員番号を設定・変更"
-          >
-            <User size={16} />
-            <span className="icon-btn-label">
-              {userName ? `職員番号: ${userName}` : '職員番号を設定'}
-            </span>
-          </button>
+          {authRequired ? (
+            <>
+              <span className="icon-btn" title="ログイン中の職員番号">
+                <User size={16} />
+                <span className="icon-btn-label">
+                  職員番号: {userName}
+                </span>
+              </span>
+              {onLogout && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={onLogout}
+                  title="ログアウト"
+                >
+                  <LogOut size={16} />
+                  <span className="icon-btn-label">ログアウト</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onOpenProfile}
+              title="職員番号を設定・変更"
+            >
+              <User size={16} />
+              <span className="icon-btn-label">
+                {userName ? `職員番号: ${userName}` : '職員番号を設定'}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             className="icon-btn"

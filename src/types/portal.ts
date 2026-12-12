@@ -5,6 +5,21 @@ export interface PortalConfig {
   playlistId: string;
   playlistUrl: string;
   trackingEndpoint?: string;
+  authRequired?: boolean;
+}
+
+export interface EncryptedPortalPayload {
+  v: number;
+  alg: string;
+  iv: string;
+  data: string;
+}
+
+export interface DecryptedPortalBundle {
+  videos: VideoItem[];
+  courses: CourseItem[];
+  playlistId: string;
+  playlistUrl: string;
 }
 
 export interface UserProfile {

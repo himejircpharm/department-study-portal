@@ -13,24 +13,38 @@
 var SUMMARY_SHEET = 'サマリー';
 var PROGRESS_SHEET = '進捗一覧';
 var LOG_SHEET = '操作ログ';
+var ALLOWED_MEMBERS_SHEET = '許可メンバー';
+
+// ポータルデータの復号キー（private/encryption-key.txt の内容を設定するか、
+// Apps Script のスクリプトプロパティ「DATA_DECRYPTION_KEY」に設定してください）
+var DATA_DECRYPTION_KEY = 'REPLACE_WITH_DECRYPTION_KEY';
 
 function doGet() {
   return ContentService.createTextOutput(
     JSON.stringify({
       status: 'ok',
-      message: 'Study Portal Tracking API is running (auto-recalc enabled)'
+      message: 'Study Portal API is running (auth + auto-recalc enabled)'
     })
   ).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
+  var raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+  var data;
+  try {
+    data = JSON.parse(raw);
+  } catch (parseErr) {
+    return jsonOutput_({ status: 'error', message: '不正なリクエスト形式です。' });
+  }
+
+  if (data && data.action === 'auth') {
+    return handleAuth_(data);
+  }
+
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
 
   try {
-    var raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
-    var data = JSON.parse(raw);
-
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     ensureSheets_(ss);
 
@@ -131,6 +145,120 @@ function ensureSheets_(ss) {
       ['現在の全動画数', 0]
     ]);
     summarySheet.setFrozenRows(1);
+  }
+
+  var membersSheet = ss.getSheetByName(ALLOWED_MEMBERS_SHEET);
+  if (!membersSheet) {
+    membersSheet = ss.insertSheet(ALLOWED_MEMBERS_SHEET);
+    membersSheet.appendRow(['職員番号（6桁）', '備考（任意・画面非表示）']);
+    membersSheet.setFrozenRows(1);
+    membersSheet.getRange('A:A').setNumberFormat('@');
+  }
+}
+
+function jsonOutput_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
+    ContentService.MimeType.JSON
+  );
+}
+
+function getDecryptionKey_() {
+  var propKey = PropertiesService.getScriptProperties().getProperty('DATA_DECRYPTION_KEY');
+  if (propKey && String(propKey).trim() !== '') {
+    return String(propKey).trim();
+  }
+  if (
+    DATA_DECRYPTION_KEY &&
+    DATA_DECRYPTION_KEY !== 'REPLACE_WITH_DECRYPTION_KEY' &&
+    String(DATA_DECRYPTION_KEY).trim() !== ''
+  ) {
+    return String(DATA_DECRYPTION_KEY).trim();
+  }
+  return '';
+}
+
+function normalizeStaffId_(raw) {
+  var s = String(raw === undefined || raw === null ? '' : raw).trim();
+  // 全角数字を半角に変換
+  s = s.replace(/[０-９]/g, function (ch) {
+    return String.fromCharCode(ch.charCodeAt(0) - 0xfee0);
+  });
+  return s;
+}
+
+function isAllowedStaffId_(sheet, staffId) {
+  if (!sheet) return false;
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+
+  var values = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < values.length; i++) {
+    var cell = values[i][0];
+    if (cell === '' || cell === null || cell === undefined) continue;
+    var candidate = normalizeStaffId_(cell);
+    // スプレッドシート上で数値として入力され先頭0が落ちた場合の補完
+    if (/^\d{1,5}$/.test(candidate)) {
+      candidate = ('000000' + candidate).slice(-6);
+    }
+    if (candidate === staffId) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function handleAuth_(data) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var failCount = Number(cache.get('auth_fail_count') || '0');
+    if (failCount >= 30) {
+      return jsonOutput_({
+        status: 'denied',
+        reason: 'rate_limited',
+        message: '試行回数が上限に達しました。1分ほど待ってから再度お試しください。'
+      });
+    }
+
+    var staffId = normalizeStaffId_(data.staffId);
+    if (!/^\d{6}$/.test(staffId)) {
+      return jsonOutput_({
+        status: 'denied',
+        reason: 'invalid_format',
+        message: '職員番号は6桁の数字で入力してください。'
+      });
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    ensureSheets_(ss);
+
+    var membersSheet = ss.getSheetByName(ALLOWED_MEMBERS_SHEET);
+    if (!isAllowedStaffId_(membersSheet, staffId)) {
+      cache.put('auth_fail_count', String(failCount + 1), 60);
+      return jsonOutput_({
+        status: 'denied',
+        reason: 'not_found',
+        message: '入力された職員番号は登録されていません。管理担当者までお問い合わせください。'
+      });
+    }
+
+    var key = getDecryptionKey_();
+    if (!key) {
+      return jsonOutput_({
+        status: 'error',
+        message: 'サーバー側の復号キーが未設定です。管理担当者にお知らせください。'
+      });
+    }
+
+    return jsonOutput_({
+      status: 'ok',
+      staffId: staffId,
+      decryptionKey: key
+    });
+  } catch (err) {
+    return jsonOutput_({
+      status: 'error',
+      message: '認証処理中にエラーが発生しました: ' + String(err)
+    });
   }
 }
 

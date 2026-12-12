@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   GraduationCap,
   LayoutGrid,
@@ -8,6 +8,7 @@ import { BackupModal } from './components/BackupModal';
 import { CourseList } from './components/CourseList';
 import { FilterBar } from './components/FilterBar';
 import { Header } from './components/Header';
+import { LoginScreen } from './components/LoginScreen';
 import { ProfileModal } from './components/ProfileModal';
 import { ProgressSummary } from './components/ProgressSummary';
 import { VideoCard } from './components/VideoCard';
@@ -23,6 +24,11 @@ import type {
   UserProfile,
   VideoItem,
 } from './types/portal';
+import {
+  authenticateStaffId,
+  isValidStaffId,
+  normalizeStaffId,
+} from './utils/auth';
 import { loadUserProfile, saveUserProfile } from './utils/storage';
 import { sendTrackingEvent } from './utils/tracking';
 
@@ -35,7 +41,16 @@ function parseDurationSeconds(duration: string): number {
 }
 
 export function App() {
-  const { config, videos, courses, loading, error } = usePortalData();
+  const {
+    config,
+    videos,
+    courses,
+    loading,
+    error,
+    dataReady,
+    loadEncryptedData,
+    clearPortalData,
+  } = usePortalData();
   const {
     progress,
     toggleWatched,
@@ -62,14 +77,84 @@ export function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isFirstVisitPrompt, setIsFirstVisitPrompt] = useState(false);
 
+  const [authChecking, setAuthChecking] = useState(false);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const autoAuthAttemptedRef = useRef(false);
+
   useEffect(() => {
     saveUserProfile(userProfile);
   }, [userProfile]);
 
   useEffect(() => {
+    if (loading || !config?.authRequired || autoAuthAttemptedRef.current) {
+      return;
+    }
+    autoAuthAttemptedRef.current = true;
+
+    const savedId = normalizeStaffId(userProfile.userName);
+    if (!isValidStaffId(savedId)) {
+      return;
+    }
+
+    const endpoint = config.trackingEndpoint?.trim();
+    if (!endpoint) {
+      setAuthError('認証用エンドポイントが設定されていません。');
+      return;
+    }
+
+    let cancelled = false;
+    setAuthChecking(true);
+    setAuthError(null);
+
+    authenticateStaffId(endpoint, savedId)
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 'ok') {
+          await loadEncryptedData(res.decryptionKey);
+          if (!cancelled && savedId !== userProfile.userName) {
+            setUserProfile((prev) => ({
+              ...prev,
+              userName: savedId,
+              skippedPrompt: false,
+            }));
+          }
+        } else {
+          if (res.status === 'denied') {
+            setUserProfile((prev) => ({
+              ...prev,
+              userName: '',
+            }));
+          }
+          setAuthError(
+            res.message ??
+              '認証を確認できませんでした。再度ログインしてください。',
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAuthError(
+            '認証サーバーとの通信に失敗しました。通信環境をご確認のうえ再度ログインしてください。',
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setAuthChecking(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loading, config, userProfile.userName, loadEncryptedData]);
+
+  useEffect(() => {
     if (
       !loading &&
       config &&
+      !config.authRequired &&
       config.trackingEndpoint?.trim() &&
       !userProfile.userName &&
       !userProfile.skippedPrompt
@@ -108,7 +193,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (loading || !config?.trackingEndpoint?.trim()) return;
+    if (loading || !dataReady || !config?.trackingEndpoint?.trim()) return;
     try {
       const visitKey = 'dept_study_portal_visited_session';
       if (sessionStorage.getItem(visitKey)) return;
@@ -117,7 +202,7 @@ export function App() {
       // ignore
     }
     emitTracking('visit');
-  }, [loading, config?.trackingEndpoint, emitTracking]);
+  }, [loading, dataReady, config?.trackingEndpoint, emitTracking]);
 
   const handleOpenVideo = useCallback(
     (video: VideoItem) => {
@@ -167,6 +252,60 @@ export function App() {
     setIsProfileOpen(false);
     setIsFirstVisitPrompt(false);
   }, []);
+
+  const handleLogin = useCallback(
+    async (staffId: string) => {
+      const endpoint = config?.trackingEndpoint?.trim();
+      if (!endpoint) {
+        setAuthError('認証用エンドポイントが設定されていません。');
+        return;
+      }
+
+      setAuthSubmitting(true);
+      setAuthError(null);
+
+      try {
+        const res = await authenticateStaffId(endpoint, staffId);
+        if (res.status === 'ok') {
+          await loadEncryptedData(res.decryptionKey);
+          setUserProfile((prev) => ({
+            ...prev,
+            userName: res.staffId,
+            skippedPrompt: false,
+          }));
+        } else {
+          setAuthError(
+            res.message ??
+              '入力された職員番号は登録されていません。管理担当者までお問い合わせください。',
+          );
+        }
+      } catch (err) {
+        setAuthError(
+          err instanceof Error && err.message
+            ? err.message
+            : '認証サーバーとの通信に失敗しました。しばらく待ってから再度お試しください。',
+        );
+      } finally {
+        setAuthSubmitting(false);
+      }
+    },
+    [config?.trackingEndpoint, loadEncryptedData],
+  );
+
+  const handleLogout = useCallback(() => {
+    setUserProfile((prev) => ({
+      ...prev,
+      userName: '',
+    }));
+    setSelectedVideoId(null);
+    setAuthError(null);
+    clearPortalData();
+    try {
+      sessionStorage.removeItem('dept_study_portal_visited_session');
+    } catch {
+      // ignore
+    }
+  }, [clearPortalData]);
 
   const categories = useMemo(
     () => Array.from(new Set(videos.map((v) => v.category).filter(Boolean))),
@@ -256,11 +395,15 @@ export function App() {
     setStatusFilter('all');
   }
 
-  if (loading) {
+  if (loading || authChecking) {
     return (
       <div className="app-shell">
         <main className="main-content container">
-          <div className="empty-state">ポータルデータを読み込み中です...</div>
+          <div className="empty-state">
+            {authChecking
+              ? '職員番号を確認しています...'
+              : 'ポータルデータを読み込み中です...'}
+          </div>
         </main>
       </div>
     );
@@ -275,6 +418,20 @@ export function App() {
           </div>
         </main>
       </div>
+    );
+  }
+
+  if (config.authRequired && !dataReady) {
+    return (
+      <LoginScreen
+        config={config}
+        theme={theme}
+        initialStaffId={normalizeStaffId(userProfile.userName)}
+        externalError={authError}
+        submitting={authSubmitting}
+        onToggleTheme={toggleTheme}
+        onLogin={handleLogin}
+      />
     );
   }
 
@@ -294,12 +451,14 @@ export function App() {
         config={config}
         theme={theme}
         userName={userProfile.userName}
+        authRequired={Boolean(config.authRequired)}
         onToggleTheme={toggleTheme}
         onOpenBackup={() => setIsBackupOpen(true)}
         onOpenProfile={() => {
           setIsFirstVisitPrompt(false);
           setIsProfileOpen(true);
         }}
+        onLogout={handleLogout}
       />
 
       <nav className="nav-tabs-bar" aria-label="メインメニュー">

@@ -2,7 +2,8 @@
   "siteTitle": "部内研修用ポータルサイト",
   "siteDescription": "部署内の自己研鑽・技術共有・業務ノウハウ動画を集約した学習ポータルです。",
   "departmentName": "HRC-PH",
-  "playlistId": "PL2osI_OdjU6Glfu1YiLJc0xwIx6GfLTMG",
-  "playlistUrl": "https://www.youtube.com/playlist?list=PL2osI_OdjU6Glfu1YiLJc0xwIx6GfLTMG",
-  "trackingEndpoint": "https://script.google.com/macros/s/AKfycbyA34XH2MsnLQz8IyyGPtbW4ac0mlXHFvntnY_QaCy4xs18aNWLl041wMpxJGO2nJs1/exec"
+  "playlistId": "",
+  "playlistUrl": "",
+  "trackingEndpoint": "https://script.google.com/macros/s/AKfycbyA34XH2MsnLQz8IyyGPtbW4ac0mlXHFvntnY_QaCy4xs18aNWLl041wMpxJGO2nJs1/exec",
+  "authRequired": true
 }
