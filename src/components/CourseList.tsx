@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronRight, GraduationCap } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  GraduationCap,
+} from 'lucide-react';
 import type { CourseItem, VideoItem } from '../types/portal';
+import { getContentType } from '../utils/slides';
 
 interface CourseListProps {
   courses: CourseItem[];
@@ -18,6 +25,14 @@ export function CourseList({
   onOpenVideo,
 }: CourseListProps) {
   const [selectedLevel, setSelectedLevel] = useState<string>('all');
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  function toggleCourse(courseId: string) {
+    setExpandedIds((prev) => ({
+      ...prev,
+      [courseId]: !prev[courseId],
+    }));
+  }
 
   const videoMap = useMemo(
     () => new Map(videos.map((v) => [v.id, v])),
@@ -39,6 +54,21 @@ export function CourseList({
     if (selectedLevel === 'all') return courses;
     return courses.filter((course) => course.level === selectedLevel);
   }, [courses, selectedLevel]);
+
+  const allExpanded =
+    filteredCourses.length > 0 &&
+    filteredCourses.every((course) => Boolean(expandedIds[course.id]));
+
+  function handleToggleAll() {
+    const nextState = !allExpanded;
+    setExpandedIds((prev) => {
+      const updated = { ...prev };
+      for (const course of filteredCourses) {
+        updated[course.id] = nextState;
+      }
+      return updated;
+    });
+  }
 
   if (courses.length === 0) {
     return (
@@ -86,15 +116,26 @@ export function CourseList({
         <span>
           {filteredCourses.length} / {courses.length} コースを表示中
         </span>
-        {selectedLevel !== 'all' && (
-          <button
-            type="button"
-            className="link-btn"
-            onClick={() => setSelectedLevel('all')}
-          >
-            すべて表示に戻す
-          </button>
-        )}
+        <div className="filter-meta-actions">
+          {filteredCourses.length > 0 && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={handleToggleAll}
+            >
+              {allExpanded ? 'すべて折りたたむ' : 'すべて展開'}
+            </button>
+          )}
+          {selectedLevel !== 'all' && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => setSelectedLevel('all')}
+            >
+              すべて表示に戻す
+            </button>
+          )}
+        </div>
       </div>
 
       {filteredCourses.length === 0 ? (
@@ -122,66 +163,95 @@ export function CourseList({
               courseVideos.length > 0
                 ? Math.round((doneCount / courseVideos.length) * 100)
                 : 0;
+            const isExpanded = Boolean(expandedIds[course.id]);
 
             return (
               <section key={course.id} className="course-card">
-                <div className="course-header">
-                  <div>
-                    <h2>{course.title}</h2>
-                    <p>{course.description}</p>
-                  </div>
-                  <div className="course-meta-pills">
-                    <span className="meta-pill">{course.level}</span>
-                    <span className="meta-pill">{course.estimatedTime}</span>
-                    <span className="meta-pill">
-                      進捗: {doneCount}/{courseVideos.length}本 ({percent}%)
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  className="progress-track"
-                  role="progressbar"
-                  aria-valuenow={percent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
+                <button
+                  type="button"
+                  className="course-toggle-btn"
+                  aria-expanded={isExpanded}
+                  aria-controls={`course-body-${course.id}`}
+                  onClick={() => toggleCourse(course.id)}
                 >
-                  <div
-                    className="progress-fill"
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>
+                  <h2>{course.title}</h2>
+                  <span className="course-toggle-icon">
+                    {isExpanded ? (
+                      <ChevronUp size={18} />
+                    ) : (
+                      <ChevronDown size={18} />
+                    )}
+                  </span>
+                </button>
 
-                <div className="course-steps">
-                  {courseVideos.map((video, index) => {
-                    const isDone = watchedIds.includes(video.id);
-                    return (
-                      <button
-                        key={video.id}
-                        type="button"
-                        className="course-step-item"
-                        onClick={() => onOpenVideo(video)}
-                      >
-                        <div className="course-step-left">
-                          <span className={`step-num ${isDone ? 'done' : ''}`}>
-                            {isDone ? <Check size={14} /> : index + 1}
-                          </span>
-                          <div>
-                            <div className="step-info-title">{video.title}</div>
-                            <div className="step-info-sub">
-                              {video.category}
-                              {video.duration ? ` ・ ${video.duration}` : ''}
-                              {video.speaker
-                                ? ` ・ 講師: ${video.speaker}`
-                                : ''}
+                {isExpanded && (
+                  <div id={`course-body-${course.id}`} className="course-body">
+                    <div className="course-body-header">
+                      <p className="course-body-desc">{course.description}</p>
+                      <div className="course-meta-pills">
+                        <span className="meta-pill">{course.level}</span>
+                        <span className="meta-pill">{course.estimatedTime}</span>
+                        <span className="meta-pill">
+                          進捗: {doneCount}/{courseVideos.length}件 ({percent}%)
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      className="progress-track"
+                      role="progressbar"
+                      aria-valuenow={percent}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+
+                    <div className="course-steps">
+                      {courseVideos.map((video, index) => {
+                        const isDone = watchedIds.includes(video.id);
+                        const contentType = getContentType(video);
+                        const isSlide = contentType === 'slide';
+                        return (
+                          <button
+                            key={video.id}
+                            type="button"
+                            className="course-step-item"
+                            onClick={() => onOpenVideo(video)}
+                          >
+                            <div className="course-step-left">
+                              <span className={`step-num ${isDone ? 'done' : ''}`}>
+                                {isDone ? <Check size={14} /> : index + 1}
+                              </span>
+                              <div>
+                                <div className="step-info-title">
+                                  <span className={`step-type-badge ${contentType}`}>
+                                    {isSlide ? 'スライド' : '動画'}
+                                  </span>
+                                  <span>{video.title}</span>
+                                </div>
+                                <div className="step-info-sub">
+                                  {video.category}
+                                  {isSlide && video.pageCount
+                                    ? ` ・ ${video.pageCount}枚`
+                                    : ''}
+                                  {video.duration ? ` ・ ${video.duration}` : ''}
+                                  {video.speaker
+                                    ? ` ・ ${isSlide ? '作成' : '講師'}: ${video.speaker}`
+                                    : ''}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                        <ChevronRight size={18} color="var(--text-muted)" />
-                      </button>
-                    );
-                  })}
-                </div>
+                            <ChevronRight size={18} color="var(--text-muted)" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </section>
             );
           })}

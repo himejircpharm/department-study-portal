@@ -40,11 +40,18 @@ export interface VideoResource {
   url: string;
 }
 
+export type ContentType = 'video' | 'slide';
+export type ContentTypeFilter = 'all' | ContentType;
+
 export type VideoLevel = '初級' | '中級' | '上級';
 
 export interface VideoItem {
   id: string;
-  youtubeUrl: string;
+  contentType?: ContentType;
+  youtubeUrl?: string;
+  slideUrl?: string;
+  thumbnailUrl?: string;
+  pageCount?: number;
   title: string;
   description: string;
   category: string;

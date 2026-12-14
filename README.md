@@ -5,9 +5,9 @@ GitHub Pages 上で静的サイトとして動作し、検索エンジンにイ�
 
 ## 主な機能
 
-- 動画ライブラリ: キーワード検索、カテゴリ・タグ絞り込み、未視聴/視聴済み/お気に入り/メモありフィルタ、並び替え
-- 学習コース: おすすめ視聴順のステップ表示とコース別進捗率表示
-- 動画詳細モーダル: 埋め込み再生、関連資料リンク表示、視聴済み/お気に入り切り替え、自分用メモ（自動保存）
+- コンテンツライブラリ: 動画とスライド資料を統合表示し、キーワード検索、種別（すべて／動画／スライド）・カテゴリ・タグ絞り込み、未完了/完了済み/お気に入り/メモありフィルタ、並び替えに対応
+- 学習コース: 動画・スライドを混在できるおすすめ学習順のステップ表示とコース別進捗率表示
+- 詳細モーダル: 動画・スライドの埋め込み表示、関連資料リンク表示、完了/お気に入り切り替え、自分用メモ（自動保存）
 - 学習データのブラウザ保存（localStorage）および JSON バックアップ／復元
 - ライトモード／ダークモード切り替え
 
@@ -41,13 +41,42 @@ GitHub リポジトリ上の設定ファイル（JSON）を編集して `main` �
 ```
 
 注意点:
-- `id` は動画ごとに重複しない一意の文字列を指定してください（視聴済み・メモの紐付けに使われます）。
+- `id` はコンテンツごとに重複しない一意の文字列を指定してください（完了状態・メモの紐付けに使われます）。
 - `youtubeUrl` に限定公開または公開の YouTube URL（`https://youtu.be/...` や `https://www.youtube.com/watch?v=...`）を設定すると、サムネイル取得とプレイヤー埋め込みが自動的に有効になります。
 - 見本データを削除する場合は、最後の要素の末尾に余分なカンマ（`,`）が残らないようご注意ください。
 
-### 2. 学習コースの編集（`public/data/courses.json`）
+### 1-2. スライド資料の追加・編集（`private/videos.json`）
 
-`videoIds` 配列に、`videos.json` で定義した `id` を視聴させたい順番に並べてください。
+Googleスライドや Googleドライブ上の PDF 等の共有 URL も同じ `private/videos.json` に追加できます。
+
+```json
+{
+  "id": "slide-01",
+  "contentType": "slide",
+  "slideUrl": "https://docs.google.com/presentation/d/xxxxxxxxxxxxxxxxxxxx/edit?usp=sharing",
+  "pageCount": 24,
+  "thumbnailUrl": "",
+  "title": "スライドタイトル",
+  "description": "スライドの概要説明",
+  "category": "カテゴリ名",
+  "tags": ["タグ1", "タグ2"],
+  "duration": "15分",
+  "speaker": "作成者名",
+  "publishedAt": "2026-12-13",
+  "level": "初級",
+  "resources": []
+}
+```
+
+ポイント:
+- `contentType`: `"slide"` を指定してください（省略しても `youtubeUrl` が空で `slideUrl` が設定されていればスライドとして判定されます）。
+- `slideUrl`: Googleスライドの共有 URL（`https://docs.google.com/presentation/d/...` やウェブ公開 URL）、または Googleドライブのファイル共有 URL（`https://drive.google.com/file/d/...` や `open?id=...`）を指定すると、自動で埋め込みビューア用 URL に変換されます。
+- `pageCount`（枚数）と `thumbnailUrl`（サムネイル画像 URL）は任意です。`thumbnailUrl` を省略した場合はスライド専用のデザインカバーが表示されます。
+- 編集後は `npm run encrypt` を実行して暗号化データ（`public/data/portal-data.enc.json`）を更新してください。
+
+### 2. 学習コースの編集（`private/courses.json`）
+
+`videoIds` 配列に、`private/videos.json` で定義した `id`（動画・スライドどちらも可）を学習させたい順番に並べてください。
 
 ### 3. ポータル基本設定の変更（`public/data/portal-config.json`）
 

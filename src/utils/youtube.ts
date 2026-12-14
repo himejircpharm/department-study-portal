@@ -4,8 +4,8 @@ const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
  * YouTube URLまたは11文字の動画IDから動画IDを抽出する。
  * 無効な入力や空文字の場合は null を返す。
  */
-export function extractYouTubeVideoId(input: string): string | null {
-  const trimmed = input.trim();
+export function extractYouTubeVideoId(input?: string): string | null {
+  const trimmed = input?.trim() ?? '';
   if (!trimmed) return null;
 
   if (YOUTUBE_ID_PATTERN.test(trimmed)) {

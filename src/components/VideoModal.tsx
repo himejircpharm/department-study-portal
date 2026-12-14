@@ -4,12 +4,15 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Layers,
   PlayCircle,
+  Presentation,
   Star,
   User,
   X,
 } from 'lucide-react';
 import type { VideoItem, VideoNote } from '../types/portal';
+import { getContentType, resolveSlideEmbed } from '../utils/slides';
 import { extractYouTubeVideoId, getYouTubeEmbedUrl } from '../utils/youtube';
 
 interface VideoModalProps {
@@ -46,7 +49,10 @@ export function VideoModal({
 
   if (!video) return null;
 
-  const youtubeId = extractYouTubeVideoId(video.youtubeUrl);
+  const contentType = getContentType(video);
+  const isSlide = contentType === 'slide';
+  const youtubeId = isSlide ? null : extractYouTubeVideoId(video.youtubeUrl);
+  const slideEmbed = isSlide ? resolveSlideEmbed(video.slideUrl) : null;
 
   return (
     <div
@@ -72,7 +78,32 @@ export function VideoModal({
         </div>
 
         <div className="modal-body">
-          {youtubeId ? (
+          {isSlide ? (
+            slideEmbed ? (
+              <div
+                className={`player-frame-wrap ${
+                  slideEmbed.provider === 'google-drive'
+                    ? 'slide-drive-frame'
+                    : ''
+                }`}
+              >
+                <iframe
+                  src={slideEmbed.embedUrl}
+                  title={video.title}
+                  allowFullScreen
+                />
+              </div>
+            ) : (
+              <div className="sample-player-box">
+                <Presentation size={42} />
+                <p>
+                  有効なスライド URL が設定されていません。設定ファイル（
+                  <code>private/videos.json</code>
+                  ）の <code>slideUrl</code> に Googleスライドまたは Googleドライブの共有 URL を登録すると、このエリアにスライドビューアが表示されます。
+                </p>
+              </div>
+            )
+          ) : youtubeId ? (
             <div className="player-frame-wrap">
               <iframe
                 src={getYouTubeEmbedUrl(youtubeId)}
@@ -86,7 +117,7 @@ export function VideoModal({
               <PlayCircle size={42} />
               <p>
                 有効な YouTube 動画 URL が設定されていません。設定ファイル（
-                <code>public/data/videos.json</code>
+                <code>private/videos.json</code>
                 ）に YouTube 動画 URL を登録すると、このエリアに動画プレイヤーが表示されます。
               </p>
             </div>
@@ -102,7 +133,15 @@ export function VideoModal({
                 onClick={() => onToggleWatched(video.id)}
               >
                 <CheckCircle2 size={16} />
-                <span>{isWatched ? '視聴済み' : '視聴済みにする'}</span>
+                <span>
+                  {isSlide
+                    ? isWatched
+                      ? '閲覧済み'
+                      : '閲覧済みにする'
+                    : isWatched
+                      ? '視聴済み'
+                      : '視聴済みにする'}
+                </span>
               </button>
               <button
                 type="button"
@@ -117,25 +156,46 @@ export function VideoModal({
               </button>
             </div>
 
-            {youtubeId && video.youtubeUrl && (
-              <a
-                href={video.youtubeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-secondary"
-              >
-                <ExternalLink size={15} />
-                YouTubeで開く
-              </a>
-            )}
+            {isSlide
+              ? slideEmbed && (
+                  <a
+                    href={slideEmbed.openUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                  >
+                    <ExternalLink size={15} />
+                    {slideEmbed.label}
+                  </a>
+                )
+              : youtubeId &&
+                video.youtubeUrl && (
+                  <a
+                    href={video.youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary"
+                  >
+                    <ExternalLink size={15} />
+                    YouTubeで開く
+                  </a>
+                )}
           </div>
 
           <div className="modal-info-grid">
             <div className="info-section">
-              <h3>動画の概要・補足情報</h3>
+              <h3>{isSlide ? 'スライドの概要・補足情報' : '動画の概要・補足情報'}</h3>
               <div className="info-meta-list">
+                <span className={`content-type-badge ${contentType}`}>
+                  {isSlide ? 'スライド' : '動画'}
+                </span>
                 <span className="category-badge">{video.category}</span>
                 {video.level && <span>難易度: {video.level}</span>}
+                {isSlide && video.pageCount && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Layers size={14} /> {video.pageCount}枚
+                  </span>
+                )}
                 {video.duration && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Clock size={14} /> {video.duration}

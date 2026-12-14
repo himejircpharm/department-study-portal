@@ -18,6 +18,7 @@ import { useTheme } from './hooks/useTheme';
 import { useUserProgress } from './hooks/useUserProgress';
 import type {
   ActiveTab,
+  ContentTypeFilter,
   SortOption,
   StatusFilter,
   TrackingEventType,
@@ -29,11 +30,18 @@ import {
   isValidStaffId,
   normalizeStaffId,
 } from './utils/auth';
+import { getContentType } from './utils/slides';
 import { loadUserProfile, saveUserProfile } from './utils/storage';
 import { sendTrackingEvent } from './utils/tracking';
 
 function parseDurationSeconds(duration: string): number {
-  const parts = duration.split(':').map((n) => Number(n));
+  const trimmed = duration.trim();
+  if (!trimmed) return Number.MAX_SAFE_INTEGER;
+  const minMatch = trimmed.match(/(\d+)\s*分/);
+  if (minMatch) {
+    return Number(minMatch[1]) * 60;
+  }
+  const parts = trimmed.split(':').map((n) => Number(n));
   if (parts.some((n) => Number.isNaN(n))) return Number.MAX_SAFE_INTEGER;
   if (parts.length === 2) return parts[0] * 60 + parts[1];
   if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
@@ -63,6 +71,8 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('library');
   const [searchQuery, setSearchQuery] = useState('');
+  const [contentTypeFilter, setContentTypeFilter] =
+    useState<ContentTypeFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -317,10 +327,29 @@ export function App() {
     [videos],
   );
 
+  const { videoCount, slideCount } = useMemo(() => {
+    let vCount = 0;
+    let sCount = 0;
+    for (const item of videos) {
+      if (getContentType(item) === 'slide') {
+        sCount += 1;
+      } else {
+        vCount += 1;
+      }
+    }
+    return { videoCount: vCount, slideCount: sCount };
+  }, [videos]);
+
   const filteredVideos = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
     const matched = videos.filter((video) => {
+      if (
+        contentTypeFilter !== 'all' &&
+        getContentType(video) !== contentTypeFilter
+      ) {
+        return false;
+      }
       if (selectedCategory !== 'all' && video.category !== selectedCategory) {
         return false;
       }
@@ -370,6 +399,7 @@ export function App() {
   }, [
     videos,
     searchQuery,
+    contentTypeFilter,
     selectedCategory,
     selectedTag,
     statusFilter,
@@ -384,12 +414,14 @@ export function App() {
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
+    contentTypeFilter !== 'all' ||
     selectedCategory !== 'all' ||
     selectedTag !== null ||
     statusFilter !== 'all';
 
   function resetFilters() {
     setSearchQuery('');
+    setContentTypeFilter('all');
     setSelectedCategory('all');
     setSelectedTag(null);
     setStatusFilter('all');
@@ -469,7 +501,7 @@ export function App() {
             onClick={() => setActiveTab('library')}
           >
             <LayoutGrid size={17} />
-            <span>動画ライブラリ</span>
+            <span>コンテンツライブラリ</span>
             <span className="tab-count">{videos.length}</span>
           </button>
 
@@ -501,6 +533,11 @@ export function App() {
               <FilterBar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
+                contentTypeFilter={contentTypeFilter}
+                onContentTypeChange={setContentTypeFilter}
+                totalCount={videos.length}
+                videoCount={videoCount}
+                slideCount={slideCount}
                 categories={categories}
                 selectedCategory={selectedCategory}
                 onCategoryChange={setSelectedCategory}
@@ -515,7 +552,7 @@ export function App() {
 
               <div className="filter-meta">
                 <span>
-                  {filteredVideos.length} / {videos.length} 本の動画を表示中
+                  {filteredVideos.length} / {videos.length} 件のコンテンツを表示中
                 </span>
                 {hasActiveFilters && (
                   <button
@@ -546,7 +583,7 @@ export function App() {
               ) : (
                 <div className="empty-state">
                   <VideoOff size={36} />
-                  <p>条件に一致する動画が見つかりませんでした。</p>
+                  <p>条件に一致するコンテンツが見つかりませんでした。</p>
                   {hasActiveFilters && (
                     <button
                       type="button"
@@ -574,7 +611,7 @@ export function App() {
 
       <footer className="site-footer">
         <div className="container">
-          {config.siteTitle}（{config.departmentName}） — 視聴履歴・メモはお使いのブラウザに保存されます
+          {config.siteTitle}（{config.departmentName}） — 学習履歴・メモはお使いのブラウザに保存されます
         </div>
       </footer>
 

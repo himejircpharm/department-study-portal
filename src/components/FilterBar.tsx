@@ -1,9 +1,22 @@
-import { Search } from 'lucide-react';
-import type { SortOption, StatusFilter } from '../types/portal';
+import { useState } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  PlayCircle,
+  Presentation,
+  Search,
+  X,
+} from 'lucide-react';
+import type { ContentTypeFilter, SortOption, StatusFilter } from '../types/portal';
 
 interface FilterBarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  contentTypeFilter: ContentTypeFilter;
+  onContentTypeChange: (value: ContentTypeFilter) => void;
+  totalCount: number;
+  videoCount: number;
+  slideCount: number;
   categories: string[];
   selectedCategory: string;
   onCategoryChange: (value: string) => void;
@@ -19,6 +32,11 @@ interface FilterBarProps {
 export function FilterBar({
   searchQuery,
   onSearchChange,
+  contentTypeFilter,
+  onContentTypeChange,
+  totalCount,
+  videoCount,
+  slideCount,
   categories,
   selectedCategory,
   onCategoryChange,
@@ -30,6 +48,8 @@ export function FilterBar({
   selectedTag,
   onSelectTag,
 }: FilterBarProps) {
+  const [isTagsExpanded, setIsTagsExpanded] = useState(false);
+
   return (
     <section className="filter-panel" aria-label="検索と絞り込み">
       <div className="filter-row">
@@ -63,11 +83,11 @@ export function FilterBar({
           className="select-input"
           value={statusFilter}
           onChange={(e) => onStatusChange(e.target.value as StatusFilter)}
-          aria-label="視聴状態で絞り込み"
+          aria-label="学習状態で絞り込み"
         >
           <option value="all">すべて表示</option>
-          <option value="unwatched">未視聴のみ</option>
-          <option value="watched">視聴済みのみ</option>
+          <option value="unwatched">未完了（未視聴・未閲覧）</option>
+          <option value="watched">完了済み（視聴・閲覧済み）</option>
           <option value="favorite">お気に入りのみ</option>
           <option value="noted">メモありのみ</option>
         </select>
@@ -80,31 +100,89 @@ export function FilterBar({
         >
           <option value="newest">新しい順</option>
           <option value="oldest">古い順</option>
-          <option value="duration">短い動画順</option>
+          <option value="duration">短い順</option>
           <option value="title">タイトル順</option>
         </select>
       </div>
 
+      <div className="tags-row type-filter-row">
+        <span className="tags-label">種別:</span>
+        <button
+          type="button"
+          className={`tag-chip ${contentTypeFilter === 'all' ? 'active' : ''}`}
+          onClick={() => onContentTypeChange('all')}
+        >
+          すべて ({totalCount})
+        </button>
+        <button
+          type="button"
+          className={`tag-chip ${contentTypeFilter === 'video' ? 'active' : ''}`}
+          onClick={() =>
+            onContentTypeChange(contentTypeFilter === 'video' ? 'all' : 'video')
+          }
+        >
+          <PlayCircle size={13} /> 動画 ({videoCount})
+        </button>
+        <button
+          type="button"
+          className={`tag-chip ${contentTypeFilter === 'slide' ? 'active' : ''}`}
+          onClick={() =>
+            onContentTypeChange(contentTypeFilter === 'slide' ? 'all' : 'slide')
+          }
+        >
+          <Presentation size={13} /> スライド ({slideCount})
+        </button>
+      </div>
+
       {allTags.length > 0 && (
-        <div className="tags-row">
-          <span className="tags-label">タグ:</span>
-          <button
-            type="button"
-            className={`tag-chip ${selectedTag === null ? 'active' : ''}`}
-            onClick={() => onSelectTag(null)}
-          >
-            すべて
-          </button>
-          {allTags.map((tag) => (
+        <div className="tags-section">
+          <div className="tags-header">
             <button
-              key={tag}
               type="button"
-              className={`tag-chip ${selectedTag === tag ? 'active' : ''}`}
-              onClick={() => onSelectTag(selectedTag === tag ? null : tag)}
+              className="tags-toggle-btn"
+              aria-expanded={isTagsExpanded}
+              aria-controls="tag-filter-list"
+              onClick={() => setIsTagsExpanded((prev) => !prev)}
             >
-              #{tag}
+              <span>タグ</span>
+              <span className="tags-toggle-count">({allTags.length})</span>
+              {isTagsExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
             </button>
-          ))}
+
+            {!isTagsExpanded && selectedTag !== null && (
+              <button
+                type="button"
+                className="tag-chip active"
+                onClick={() => onSelectTag(null)}
+                aria-label={`タグ「${selectedTag}」の絞り込みを解除`}
+              >
+                #{selectedTag}
+                <X size={12} />
+              </button>
+            )}
+          </div>
+
+          {isTagsExpanded && (
+            <div id="tag-filter-list" className="tags-list">
+              <button
+                type="button"
+                className={`tag-chip ${selectedTag === null ? 'active' : ''}`}
+                onClick={() => onSelectTag(null)}
+              >
+                すべて
+              </button>
+              {allTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`tag-chip ${selectedTag === tag ? 'active' : ''}`}
+                  onClick={() => onSelectTag(selectedTag === tag ? null : tag)}
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

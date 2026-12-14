@@ -1,5 +1,7 @@
-import { Check, FileText, PlayCircle, Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, FileText, PlayCircle, Presentation, Star } from 'lucide-react';
 import type { VideoItem } from '../types/portal';
+import { getContentType, getSafeThumbnailUrl } from '../utils/slides';
 import {
   extractYouTubeVideoId,
   getYouTubeThumbnailUrl,
@@ -24,7 +26,23 @@ export function VideoCard({
   onToggleWatched,
   onToggleFavorite,
 }: VideoCardProps) {
-  const youtubeId = extractYouTubeVideoId(video.youtubeUrl);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [video.id, video.thumbnailUrl]);
+
+  const contentType = getContentType(video);
+  const isSlide = contentType === 'slide';
+  const youtubeId = isSlide ? null : extractYouTubeVideoId(video.youtubeUrl);
+  const safeThumbnailUrl = getSafeThumbnailUrl(video.thumbnailUrl);
+
+  const slideMetaBadge =
+    isSlide && video.pageCount && video.duration
+      ? `${video.pageCount}枚 ・ ${video.duration}`
+      : isSlide && video.pageCount
+        ? `${video.pageCount}枚`
+        : video.duration;
 
   return (
     <article className="video-card">
@@ -32,9 +50,25 @@ export function VideoCard({
         type="button"
         className="video-thumb-btn"
         onClick={() => onOpen(video)}
-        aria-label={`${video.title} を再生・詳細を開く`}
+        aria-label={`${video.title} を${isSlide ? '閲覧' : '再生'}・詳細を開く`}
       >
-        {youtubeId ? (
+        {isSlide ? (
+          safeThumbnailUrl && !imgError ? (
+            <img
+              src={safeThumbnailUrl}
+              alt={video.title}
+              className="video-thumb-img"
+              loading="lazy"
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <div className="slide-thumb-cover">
+              <Presentation size={34} />
+              <span className="slide-thumb-category">{video.category}</span>
+              <span className="slide-thumb-label">スライド資料</span>
+            </div>
+          )
+        ) : youtubeId ? (
           <img
             src={getYouTubeThumbnailUrl(youtubeId)}
             alt={video.title}
@@ -54,20 +88,30 @@ export function VideoCard({
 
         {isWatched && (
           <span className="watched-overlay-badge">
-            <Check size={12} /> 視聴済み
+            <Check size={12} /> {isSlide ? '閲覧済み' : '視聴済み'}
           </span>
         )}
-        {video.isSample && !youtubeId && (
+        {isSlide && (
+          <span className="slide-thumb-type-badge">
+            <Presentation size={12} /> スライド
+          </span>
+        )}
+        {video.isSample && !youtubeId && !isSlide && (
           <span className="sample-overlay-badge">見本</span>
         )}
-        {video.duration && (
-          <span className="duration-badge">{video.duration}</span>
+        {slideMetaBadge && (
+          <span className="duration-badge">{slideMetaBadge}</span>
         )}
       </button>
 
       <div className="video-card-body">
         <div className="video-card-meta-top">
-          <span className="category-badge">{video.category}</span>
+          <div className="video-card-badges">
+            <span className="category-badge">{video.category}</span>
+            {isSlide && (
+              <span className="content-type-badge slide">スライド</span>
+            )}
+          </div>
           <span className="level-badge">
             {video.level}
             {video.publishedAt ? ` ・ ${video.publishedAt}` : ''}
@@ -96,7 +140,9 @@ export function VideoCard({
 
         <div className="video-card-footer">
           <span className="speaker-info" title={video.speaker}>
-            {video.speaker ? `講師: ${video.speaker}` : ''}
+            {video.speaker
+              ? `${isSlide ? '作成' : '講師'}: ${video.speaker}`
+              : ''}
           </span>
 
           <div className="card-action-group">
@@ -113,7 +159,15 @@ export function VideoCard({
               type="button"
               className={`mini-action-btn ${isWatched ? 'watched-active' : ''}`}
               onClick={() => onToggleWatched(video.id)}
-              title={isWatched ? '未視聴に戻す' : '視聴済みにする'}
+              title={
+                isWatched
+                  ? isSlide
+                    ? '未閲覧に戻す'
+                    : '未視聴に戻す'
+                  : isSlide
+                    ? '閲覧済みにする'
+                    : '視聴済みにする'
+              }
             >
               <Check size={13} />
               <span>{isWatched ? '済' : '完了'}</span>

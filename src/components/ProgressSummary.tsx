@@ -25,13 +25,13 @@ export function ProgressSummary({
     <section className="summary-grid" aria-label="学習進捗サマリー">
       <div className="summary-card">
         <div className="summary-label">
-          <span>全体の視聴進捗（ブラウザに保存）</span>
+          <span>全体の学習進捗（ブラウザに保存）</span>
           <CheckCircle2 size={16} />
         </div>
         <div className="summary-value-row">
           <span className="summary-value">{percentage}%</span>
           <span className="summary-sub">
-            {watchedCount} / {totalVideos} 本視聴済み
+            {watchedCount} / {totalVideos} 件完了
           </span>
         </div>
         <div
@@ -62,7 +62,7 @@ export function ProgressSummary({
         </div>
         <div className="summary-value-row">
           <span className="summary-value">{favoriteCount}</span>
-          <span className="summary-sub">本登録中（クリックで絞り込み）</span>
+          <span className="summary-sub">件登録中（クリックで絞り込み）</span>
         </div>
       </button>
 
@@ -81,7 +81,7 @@ export function ProgressSummary({
         </div>
         <div className="summary-value-row">
           <span className="summary-value">{notedCount}</span>
-          <span className="summary-sub">本にメモ（クリックで絞り込み）</span>
+          <span className="summary-sub">件にメモ（クリックで絞り込み）</span>
         </div>
       </button>
     </section>
