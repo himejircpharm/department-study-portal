@@ -1,4 +1,4 @@
-import { CheckCircle2, FileText, Star } from 'lucide-react';
+import { CheckCircle2, FileText, Info, Star } from 'lucide-react';
 import type { StatusFilter } from '../types/portal';
 
 interface ProgressSummaryProps {
@@ -43,6 +43,12 @@ export function ProgressSummary({
         >
           <div className="progress-fill" style={{ width: `${percentage}%` }} />
         </div>
+        <p className="summary-hint">
+          <Info size={14} aria-hidden="true" />
+          <span>
+            自動では完了になりません。視聴・閲覧後に「視聴済みにする／閲覧済みにする」ボタンを押すと進捗に反映されます。
+          </span>
+        </p>
       </div>
 
       <button

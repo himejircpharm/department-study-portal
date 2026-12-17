@@ -4,6 +4,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Info,
   Layers,
   PlayCircle,
   Presentation,
@@ -181,6 +182,17 @@ export function VideoModal({
                   </a>
                 )}
           </div>
+
+          {!isWatched && (
+            <div className="watch-complete-hint" role="note">
+              <Info size={16} aria-hidden="true" />
+              <span>
+                {isSlide
+                  ? '自動では閲覧完了になりません。閲覧が終わったら「閲覧済みにする」ボタンを押してください。'
+                  : '自動では視聴完了になりません。視聴が終わったら「視聴済みにする」ボタンを押してください。'}
+              </span>
+            </div>
+          )}
 
           <div className="modal-info-grid">
             <div className="info-section">
