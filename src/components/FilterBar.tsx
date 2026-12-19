@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -18,6 +18,7 @@ import type {
 interface FilterBarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
   contentTypeFilter: ContentTypeFilter;
   onContentTypeChange: (value: ContentTypeFilter) => void;
   durationFilter: DurationFilter;
@@ -45,6 +46,7 @@ interface FilterBarProps {
 export function FilterBar({
   searchQuery,
   onSearchChange,
+  searchInputRef,
   contentTypeFilter,
   onContentTypeChange,
   durationFilter,
@@ -65,6 +67,8 @@ export function FilterBar({
   onSelectTag,
 }: FilterBarProps) {
   const [isTagsExpanded, setIsTagsExpanded] = useState(false);
+  const internalSearchRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = searchInputRef ?? internalSearchRef;
 
   return (
     <section className="filter-panel" aria-label="検索と絞り込み">
@@ -72,13 +76,25 @@ export function FilterBar({
         <div className="search-input-wrap">
           <Search size={16} />
           <input
+            ref={inputRef}
             type="search"
-            className="text-input"
+            className="text-input search-input-with-hint"
             placeholder="タイトル・概要・講師名・タグ・自分用メモで検索..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && searchQuery) {
+                e.preventDefault();
+                onSearchChange('');
+              }
+            }}
             aria-label="キーワード検索"
           />
+          {!searchQuery && (
+            <kbd className="search-kbd-hint" aria-hidden="true">
+              /
+            </kbd>
+          )}
         </div>
 
         <select

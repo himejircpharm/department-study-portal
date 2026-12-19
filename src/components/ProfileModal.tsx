@@ -26,6 +26,17 @@ export function ProfileModal({
     }
   }, [isOpen, currentName]);
 
+  useEffect(() => {
+    if (!isOpen || isFirstVisitPrompt) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isFirstVisitPrompt, onClose]);
+
   if (!isOpen) return null;
 
   function handleSubmit(e: React.FormEvent) {

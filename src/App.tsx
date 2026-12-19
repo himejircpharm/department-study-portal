@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUp,
+  FileText,
   GraduationCap,
   LayoutGrid,
   VideoOff,
-  FileText,
 } from 'lucide-react';
 import { BackupModal } from './components/BackupModal';
 import { ContinueLearning } from './components/ContinueLearning';
@@ -133,6 +134,8 @@ export function App() {
   const latestProgressRef = useRef<UserProgressState>(progress);
   latestProgressRef.current = progress;
   const noteSyncTimerRef = useRef<number | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
     saveUserProfile(userProfile);
@@ -789,6 +792,73 @@ export function App() {
     [videos, selectedVideoId],
   );
 
+  const isAnyModalOpen =
+    Boolean(selectedVideo) || isProfileOpen || isBackupOpen;
+
+  // モーダル表示中の背面スクロール固定（スマホの誤スクロール防止）
+  useEffect(() => {
+    if (!isAnyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
+
+    document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
+    };
+  }, [isAnyModalOpen]);
+
+  // 「/」キーで検索欄へ即フォーカス
+  useEffect(() => {
+    if (!dataReady) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (isAnyModalOpen) return;
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      if (activeTab !== 'library') {
+        setActiveTab('library');
+        window.requestAnimationFrame(() => {
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        });
+      } else {
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [dataReady, isAnyModalOpen, activeTab]);
+
+  // 先頭へ戻るボタンの表示制御
+  useEffect(() => {
+    function handleScroll() {
+      setShowScrollTop(window.scrollY > 480);
+    }
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const selectedVideoCourseNav: CourseStepNav | null = useMemo(() => {
     if (!selectedVideo) return null;
     const videoMap = new Map(videos.map((v) => [v.id, v]));
@@ -958,6 +1028,7 @@ export function App() {
               <FilterBar
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
+                searchInputRef={searchInputRef}
                 contentTypeFilter={contentTypeFilter}
                 onContentTypeChange={setContentTypeFilter}
                 durationFilter={durationFilter}
@@ -1145,6 +1216,26 @@ export function App() {
         onImport={handleImportProgress}
         onReset={handleResetProgress}
       />
+
+      {showScrollTop && (
+        <button
+          type="button"
+          className="scroll-top-btn"
+          onClick={() => {
+            const prefersReduced =
+              typeof window !== 'undefined' &&
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({
+              top: 0,
+              behavior: prefersReduced ? 'auto' : 'smooth',
+            });
+          }}
+          aria-label="ページの先頭へ戻る"
+          title="ページの先頭へ戻る"
+        >
+          <ArrowUp size={18} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
