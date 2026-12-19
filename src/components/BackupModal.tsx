@@ -1,10 +1,16 @@
 import { useRef, useState } from 'react';
-import { Download, RotateCcw, Upload, X } from 'lucide-react';
-import type { UserProgressState } from '../types/portal';
+import { Download, FileText, RotateCcw, Upload, X } from 'lucide-react';
+import type { UserProgressState, VideoItem } from '../types/portal';
+import {
+  buildNotesMarkdown,
+  buildNotesPlainText,
+  downloadTextFile,
+} from '../utils/noteExport';
 
 interface BackupModalProps {
   isOpen: boolean;
   progress: UserProgressState;
+  videos?: VideoItem[];
   onClose: () => void;
   onImport: (data: unknown) => void;
   onReset: () => void;
@@ -13,6 +19,7 @@ interface BackupModalProps {
 export function BackupModal({
   isOpen,
   progress,
+  videos = [],
   onClose,
   onImport,
   onReset,
@@ -49,6 +56,32 @@ export function BackupModal({
     } finally {
       e.target.value = '';
     }
+  }
+
+  const noteCount = Object.values(progress.notes).filter((n) =>
+    n.text.trim(),
+  ).length;
+
+  function handleExportNotesMarkdown() {
+    const content = buildNotesMarkdown(videos, progress.notes);
+    const dateStr = new Date().toISOString().slice(0, 10);
+    downloadTextFile(
+      `study-portal-notes-${dateStr}.md`,
+      content,
+      'text/markdown;charset=utf-8',
+    );
+    setMessage('自分用メモをMarkdown (.md) でダウンロードしました。');
+  }
+
+  function handleExportNotesText() {
+    const content = buildNotesPlainText(videos, progress.notes);
+    const dateStr = new Date().toISOString().slice(0, 10);
+    downloadTextFile(
+      `study-portal-notes-${dateStr}.txt`,
+      content,
+      'text/plain;charset=utf-8',
+    );
+    setMessage('自分用メモをテキスト (.txt) でダウンロードしました。');
   }
 
   function handleReset() {
@@ -93,13 +126,33 @@ export function BackupModal({
           <div className="info-section" style={{ fontSize: '0.86rem' }}>
             <div>視聴済み動画: {progress.watchedIds.length} 本</div>
             <div>お気に入り: {progress.favoriteIds.length} 本</div>
-            <div>保存済みメモ: {Object.keys(progress.notes).length} 件</div>
+            <div>保存済みメモ: {noteCount} 件</div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button type="button" className="btn-primary" onClick={handleExport}>
               <Download size={16} />
               学習データをJSONでダウンロード
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={noteCount === 0}
+              onClick={handleExportNotesMarkdown}
+            >
+              <FileText size={16} />
+              メモをMarkdown (.md) で一括出力
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={noteCount === 0}
+              onClick={handleExportNotesText}
+            >
+              <FileText size={16} />
+              メモをテキスト (.txt) で一括出力
             </button>
 
             <button

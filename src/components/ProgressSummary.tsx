@@ -1,4 +1,4 @@
-import { CheckCircle2, FileText, Info, Star } from 'lucide-react';
+import { CheckCircle2, Cloud, FileText, Info, Star } from 'lucide-react';
 import type { StatusFilter } from '../types/portal';
 
 interface ProgressSummaryProps {
@@ -6,6 +6,7 @@ interface ProgressSummaryProps {
   watchedCount: number;
   favoriteCount: number;
   notedCount: number;
+  cloudSyncActive?: boolean;
   activeStatusFilter: StatusFilter;
   onSelectStatusFilter: (status: StatusFilter) => void;
 }
@@ -15,6 +16,7 @@ export function ProgressSummary({
   watchedCount,
   favoriteCount,
   notedCount,
+  cloudSyncActive = false,
   activeStatusFilter,
   onSelectStatusFilter,
 }: ProgressSummaryProps) {
@@ -25,7 +27,16 @@ export function ProgressSummary({
     <section className="summary-grid" aria-label="学習進捗サマリー">
       <div className="summary-card">
         <div className="summary-label">
-          <span>全体の学習進捗（ブラウザに保存）</span>
+          <span className="summary-label-left">
+            <span>全体の学習進捗</span>
+            {cloudSyncActive ? (
+              <span className="sync-pill" title="職員番号で複数端末間の進捗を自動同期中">
+                <Cloud size={12} /> 端末間同期ON
+              </span>
+            ) : (
+              <span>（ブラウザに保存）</span>
+            )}
+          </span>
           <CheckCircle2 size={16} />
         </div>
         <div className="summary-value-row">

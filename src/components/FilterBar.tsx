@@ -2,18 +2,31 @@ import { useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  Clock,
   PlayCircle,
   Presentation,
   Search,
   X,
 } from 'lucide-react';
-import type { ContentTypeFilter, SortOption, StatusFilter } from '../types/portal';
+import type {
+  ContentTypeFilter,
+  DurationFilter,
+  SortOption,
+  StatusFilter,
+} from '../types/portal';
 
 interface FilterBarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   contentTypeFilter: ContentTypeFilter;
   onContentTypeChange: (value: ContentTypeFilter) => void;
+  durationFilter: DurationFilter;
+  onDurationChange: (value: DurationFilter) => void;
+  durationCounts: {
+    short: number;
+    medium: number;
+    long: number;
+  };
   totalCount: number;
   videoCount: number;
   slideCount: number;
@@ -34,6 +47,9 @@ export function FilterBar({
   onSearchChange,
   contentTypeFilter,
   onContentTypeChange,
+  durationFilter,
+  onDurationChange,
+  durationCounts,
   totalCount,
   videoCount,
   slideCount,
@@ -58,7 +74,7 @@ export function FilterBar({
           <input
             type="search"
             className="text-input"
-            placeholder="タイトル・概要・講師名・タグで検索..."
+            placeholder="タイトル・概要・講師名・タグ・自分用メモで検索..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="キーワード検索"
@@ -131,6 +147,44 @@ export function FilterBar({
           }
         >
           <Presentation size={13} /> スライド ({slideCount})
+        </button>
+      </div>
+
+      <div className="tags-row duration-filter-row">
+        <span className="tags-label">隙間時間・長さ:</span>
+        <button
+          type="button"
+          className={`tag-chip ${durationFilter === 'all' ? 'active' : ''}`}
+          onClick={() => onDurationChange('all')}
+        >
+          すべて
+        </button>
+        <button
+          type="button"
+          className={`tag-chip ${durationFilter === 'short' ? 'active' : ''}`}
+          onClick={() =>
+            onDurationChange(durationFilter === 'short' ? 'all' : 'short')
+          }
+        >
+          <Clock size={13} /> 15分以内・隙間時間 ({durationCounts.short})
+        </button>
+        <button
+          type="button"
+          className={`tag-chip ${durationFilter === 'medium' ? 'active' : ''}`}
+          onClick={() =>
+            onDurationChange(durationFilter === 'medium' ? 'all' : 'medium')
+          }
+        >
+          <Clock size={13} /> 15〜30分 ({durationCounts.medium})
+        </button>
+        <button
+          type="button"
+          className={`tag-chip ${durationFilter === 'long' ? 'active' : ''}`}
+          onClick={() =>
+            onDurationChange(durationFilter === 'long' ? 'all' : 'long')
+          }
+        >
+          <Clock size={13} /> 30分超・じっくり ({durationCounts.long})
         </button>
       </div>
 

@@ -1,30 +1,54 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   ExternalLink,
   FileText,
+  GraduationCap,
   Info,
   Layers,
   PlayCircle,
   Presentation,
+  RotateCcw,
   Star,
   User,
   X,
 } from 'lucide-react';
-import type { VideoItem, VideoNote } from '../types/portal';
+import type { PlaybackPosition, VideoItem, VideoNote } from '../types/portal';
 import { getContentType, resolveSlideEmbed } from '../utils/slides';
-import { extractYouTubeVideoId, getYouTubeEmbedUrl } from '../utils/youtube';
+import { buildVideoShareUrl } from '../utils/urlState';
+import { extractYouTubeVideoId } from '../utils/youtube';
+import { extractNoteTimestamps, formatTimestamp } from '../utils/youtubeApi';
+import { CopyLinkButton } from './CopyLinkButton';
+import { YouTubePlayer, type YouTubePlayerHandle } from './YouTubePlayer';
+
+export interface CourseStepNav {
+  courseId: string;
+  courseTitle: string;
+  currentIndex: number;
+  total: number;
+  prevVideo: VideoItem | null;
+  nextVideo: VideoItem | null;
+}
 
 interface VideoModalProps {
   video: VideoItem | null;
   isWatched: boolean;
   isFavorite: boolean;
   note?: VideoNote;
+  savedPosition?: PlaybackPosition;
+  courseNav?: CourseStepNav | null;
   onClose: () => void;
   onToggleWatched: (videoId: string) => void;
   onToggleFavorite: (videoId: string) => void;
   onUpdateNote: (videoId: string, text: string) => void;
+  onSavePosition?: (videoId: string, seconds: number, duration?: number) => void;
+  onAutoComplete?: (videoId: string) => void;
+  onNavigateVideo?: (video: VideoItem) => void;
+  onSelectCategory?: (category: string) => void;
+  onSelectTag?: (tag: string) => void;
 }
 
 export function VideoModal({
@@ -32,11 +56,48 @@ export function VideoModal({
   isWatched,
   isFavorite,
   note,
+  savedPosition,
+  courseNav = null,
   onClose,
   onToggleWatched,
   onToggleFavorite,
   onUpdateNote,
+  onSavePosition,
+  onAutoComplete,
+  onNavigateVideo,
+  onSelectCategory,
+  onSelectTag,
 }: VideoModalProps) {
+  const playerRef = useRef<YouTubePlayerHandle | null>(null);
+  const noteTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [autoCompletedNotice, setAutoCompletedNotice] = useState(false);
+  const [dismissedResumeForId, setDismissedResumeForId] = useState<string | null>(
+    null,
+  );
+  const [initialStartByVideoId, setInitialStartByVideoId] = useState<
+    Record<string, number>
+  >({});
+
+  useEffect(() => {
+    setAutoCompletedNotice(false);
+  }, [video?.id]);
+
+  // 動画モーダルを開いた瞬間の保存秒数を固定し、再生中の自動保存でプレイヤーが再マウントされないようにする
+  useEffect(() => {
+    if (!video) return;
+    setInitialStartByVideoId((prev) => {
+      if (Object.prototype.hasOwnProperty.call(prev, video.id)) return prev;
+      const validSaved =
+        savedPosition &&
+        savedPosition.seconds >= 10 &&
+        (!savedPosition.duration ||
+          savedPosition.duration - savedPosition.seconds > 15)
+          ? savedPosition.seconds
+          : 0;
+      return { ...prev, [video.id]: validSaved };
+    });
+  }, [video, savedPosition]);
+
   useEffect(() => {
     if (!video) return;
     function handleKeyDown(e: KeyboardEvent) {
@@ -48,12 +109,67 @@ export function VideoModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [video, onClose]);
 
+  const noteTimestamps = useMemo(
+    () => extractNoteTimestamps(note?.text ?? ''),
+    [note?.text],
+  );
+
   if (!video) return null;
 
   const contentType = getContentType(video);
   const isSlide = contentType === 'slide';
   const youtubeId = isSlide ? null : extractYouTubeVideoId(video.youtubeUrl);
   const slideEmbed = isSlide ? resolveSlideEmbed(video.slideUrl) : null;
+
+  const initialStartSeconds = initialStartByVideoId[video.id] ?? 0;
+  const showResumeBanner =
+    !isSlide &&
+    Boolean(youtubeId) &&
+    initialStartSeconds >= 10 &&
+    dismissedResumeForId !== video.id;
+
+  function handleInsertTimestamp() {
+    if (!video) return;
+    const current = playerRef.current?.getCurrentTime();
+    const label = formatTimestamp(
+      typeof current === 'number' && current >= 0 ? current : 0,
+    );
+    const stamp = `[${label}] `;
+    const currentText = note?.text ?? '';
+    const textarea = noteTextareaRef.current;
+
+    if (
+      textarea &&
+      typeof textarea.selectionStart === 'number' &&
+      typeof textarea.selectionEnd === 'number'
+    ) {
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const prefix =
+        start > 0 && currentText[start - 1] !== '\n' && currentText[start - 1] !== ' '
+          ? '\n'
+          : '';
+      const nextText = `${currentText.slice(0, start)}${prefix}${stamp}${currentText.slice(end)}`;
+      onUpdateNote(video.id, nextText);
+      const nextCursor = start + prefix.length + stamp.length;
+      window.requestAnimationFrame(() => {
+        textarea.focus();
+        textarea.setSelectionRange(nextCursor, nextCursor);
+      });
+      return;
+    }
+
+    const sep = currentText && !currentText.endsWith('\n') ? '\n' : '';
+    onUpdateNote(video.id, `${currentText}${sep}${stamp}`);
+  }
+
+  function handleRestartFromBeginning() {
+    if (!video) return;
+    playerRef.current?.seekTo(0);
+    onSavePosition?.(video.id, 0);
+    setDismissedResumeForId(video.id);
+    setInitialStartByVideoId((prev) => ({ ...prev, [video.id]: 0 }));
+  }
 
   return (
     <div
@@ -105,14 +221,20 @@ export function VideoModal({
               </div>
             )
           ) : youtubeId ? (
-            <div className="player-frame-wrap">
-              <iframe
-                src={getYouTubeEmbedUrl(youtubeId)}
-                title={video.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
+            <YouTubePlayer
+              ref={playerRef}
+              videoId={youtubeId}
+              title={video.title}
+              initialStartSeconds={initialStartSeconds}
+              isWatched={isWatched}
+              onSavePosition={(seconds, duration) =>
+                onSavePosition?.(video.id, seconds, duration)
+              }
+              onAutoComplete={() => {
+                setAutoCompletedNotice(true);
+                onAutoComplete?.(video.id);
+              }}
+            />
           ) : (
             <div className="sample-player-box">
               <PlayCircle size={42} />
@@ -121,6 +243,30 @@ export function VideoModal({
                 <code>private/videos.json</code>
                 ）に YouTube 動画 URL を登録すると、このエリアに動画プレイヤーが表示されます。
               </p>
+            </div>
+          )}
+
+          {showResumeBanner && (
+            <div className="resume-position-bar" role="status">
+              <span className="resume-position-text">
+                <Clock size={15} aria-hidden="true" />
+                前回の続き（{formatTimestamp(initialStartSeconds)}）から再生します
+              </span>
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={handleRestartFromBeginning}
+              >
+                <RotateCcw size={13} />
+                最初から再生
+              </button>
+            </div>
+          )}
+
+          {autoCompletedNotice && (
+            <div className="auto-complete-banner" role="status">
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <span>90%以上視聴したため自動で「視聴済み」にしました。</span>
             </div>
           )}
 
@@ -157,39 +303,85 @@ export function VideoModal({
               </button>
             </div>
 
-            {isSlide
-              ? slideEmbed && (
-                  <a
-                    href={slideEmbed.openUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary"
-                  >
-                    <ExternalLink size={15} />
-                    {slideEmbed.label}
-                  </a>
-                )
-              : youtubeId &&
-                video.youtubeUrl && (
-                  <a
-                    href={video.youtubeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary"
-                  >
-                    <ExternalLink size={15} />
-                    YouTubeで開く
-                  </a>
-                )}
+            <div className="modal-external-actions">
+              <CopyLinkButton
+                url={buildVideoShareUrl(video.id)}
+                label="共有リンクをコピー"
+              />
+              {isSlide
+                ? slideEmbed && (
+                    <a
+                      href={slideEmbed.openUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary"
+                    >
+                      <ExternalLink size={15} />
+                      {slideEmbed.label}
+                    </a>
+                  )
+                : youtubeId &&
+                  video.youtubeUrl && (
+                    <a
+                      href={video.youtubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-secondary"
+                    >
+                      <ExternalLink size={15} />
+                      YouTubeで開く
+                    </a>
+                  )}
+            </div>
           </div>
 
-          {!isWatched && (
+          {courseNav && onNavigateVideo && (
+            <div className="modal-course-nav" aria-label="コース内の前後ステップ移動">
+              <div className="modal-course-nav-info">
+                <GraduationCap size={16} aria-hidden="true" />
+                <span className="modal-course-nav-title">
+                  {courseNav.courseTitle}
+                </span>
+                <span className="modal-course-nav-step">
+                  ステップ {courseNav.currentIndex + 1} / {courseNav.total}
+                </span>
+              </div>
+              <div className="modal-course-nav-btns">
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  disabled={!courseNav.prevVideo}
+                  onClick={() =>
+                    courseNav.prevVideo && onNavigateVideo(courseNav.prevVideo)
+                  }
+                  title={courseNav.prevVideo?.title}
+                >
+                  <ChevronLeft size={15} />
+                  前の講義
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  disabled={!courseNav.nextVideo}
+                  onClick={() =>
+                    courseNav.nextVideo && onNavigateVideo(courseNav.nextVideo)
+                  }
+                  title={courseNav.nextVideo?.title}
+                >
+                  次の講義へ
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!isWatched && !autoCompletedNotice && (
             <div className="watch-complete-hint" role="note">
               <Info size={16} aria-hidden="true" />
               <span>
                 {isSlide
                   ? '自動では閲覧完了になりません。閲覧が終わったら「閲覧済みにする」ボタンを押してください。'
-                  : '自動では視聴完了になりません。視聴が終わったら「視聴済みにする」ボタンを押してください。'}
+                  : '90%以上視聴すると自動で「視聴済み」になります（手動切り替えも可能です）。'}
               </span>
             </div>
           )}
@@ -201,7 +393,21 @@ export function VideoModal({
                 <span className={`content-type-badge ${contentType}`}>
                   {isSlide ? 'スライド' : '動画'}
                 </span>
-                <span className="category-badge">{video.category}</span>
+                {onSelectCategory ? (
+                  <button
+                    type="button"
+                    className="category-badge interactive"
+                    onClick={() => {
+                      onSelectCategory(video.category);
+                      onClose();
+                    }}
+                    title={`カテゴリ「${video.category}」の一覧を表示`}
+                  >
+                    {video.category}
+                  </button>
+                ) : (
+                  <span className="category-badge">{video.category}</span>
+                )}
                 {video.level && <span>難易度: {video.level}</span>}
                 {isSlide && video.pageCount && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -226,11 +432,26 @@ export function VideoModal({
 
               {video.tags.length > 0 && (
                 <div className="video-tags-mini" style={{ marginTop: 12 }}>
-                  {video.tags.map((tag) => (
-                    <span key={tag} className="tag-mini">
-                      #{tag}
-                    </span>
-                  ))}
+                  {video.tags.map((tag) =>
+                    onSelectTag ? (
+                      <button
+                        key={tag}
+                        type="button"
+                        className="tag-mini interactive"
+                        onClick={() => {
+                          onSelectTag(tag);
+                          onClose();
+                        }}
+                        title={`タグ「#${tag}」で絞り込む`}
+                      >
+                        #{tag}
+                      </button>
+                    ) : (
+                      <span key={tag} className="tag-mini">
+                        #{tag}
+                      </span>
+                    ),
+                  )}
                 </div>
               )}
 
@@ -256,16 +477,46 @@ export function VideoModal({
             </div>
 
             <div className="info-section">
-              <h3>
-                <FileText size={16} />
-                自分用メモ（自動保存）
-              </h3>
+              <div className="note-section-header">
+                <h3>
+                  <FileText size={16} />
+                  自分用メモ（自動保存）
+                </h3>
+                {!isSlide && youtubeId && (
+                  <button
+                    type="button"
+                    className="timestamp-insert-btn"
+                    onClick={handleInsertTimestamp}
+                    title="現在の動画再生時刻をメモに挿入"
+                  >
+                    <Clock size={13} />
+                    今の再生時刻を挿入
+                  </button>
+                )}
+              </div>
               <textarea
+                ref={noteTextareaRef}
                 className="note-textarea"
-                placeholder="学んだことや実務で試したいことをメモできます（お使いのブラウザに保存されます）..."
+                placeholder="学んだことや実務で試したいことをメモできます（例: 14:20 と書くとクリックでその場面へジャンプできます）..."
                 value={note?.text ?? ''}
                 onChange={(e) => onUpdateNote(video.id, e.target.value)}
               />
+              {!isSlide && youtubeId && noteTimestamps.length > 0 && (
+                <div className="note-timestamps-row" aria-label="メモ内のタイムスタンプ">
+                  <span className="note-timestamps-label">ジャンプ:</span>
+                  {noteTimestamps.map((ts) => (
+                    <button
+                      key={ts.seconds}
+                      type="button"
+                      className="note-timestamp-chip"
+                      onClick={() => playerRef.current?.seekTo(ts.seconds)}
+                    >
+                      <PlayCircle size={12} aria-hidden="true" />
+                      {ts.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="note-status">
                 <span>ブラウザ（localStorage）に自動保存</span>
                 {note?.updatedAt && (

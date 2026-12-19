@@ -33,7 +33,10 @@ export type TrackingEventType =
   | 'video_open'
   | 'watched'
   | 'unwatched'
-  | 'profile_set';
+  | 'profile_set'
+  | 'progress_sync';
+
+export type SyncMode = 'merge' | 'replace';
 
 export interface VideoResource {
   label: string;
@@ -78,12 +81,34 @@ export interface VideoNote {
   updatedAt: string;
 }
 
+export interface RecentHistoryItem {
+  videoId: string;
+  openedAt: string;
+}
+
+export interface PlaybackPosition {
+  seconds: number;
+  duration?: number;
+  updatedAt: string;
+}
+
 export interface UserProgressState {
   watchedIds: string[];
   favoriteIds: string[];
   notes: Record<string, VideoNote>;
+  recentHistory: RecentHistoryItem[];
+  playbackPositions: Record<string, PlaybackPosition>;
 }
 
+export interface RemoteProgressPayload {
+  watchedIds?: string[];
+  favoriteIds?: string[];
+  notes?: Record<string, VideoNote>;
+  recentHistory?: RecentHistoryItem[];
+  updatedAt?: string;
+}
+
+export type DurationFilter = 'all' | 'short' | 'medium' | 'long';
 export type StatusFilter = 'all' | 'unwatched' | 'watched' | 'favorite' | 'noted';
 export type SortOption = 'newest' | 'oldest' | 'title' | 'duration';
 export type ActiveTab = 'library' | 'courses';

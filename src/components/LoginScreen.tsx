@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, LockKeyhole, LogIn, Moon, Sun } from 'lucide-react';
 import type { PortalConfig, ThemeMode } from '../types/portal';
 import { isValidStaffId, normalizeStaffId } from '../utils/auth';
@@ -8,6 +8,7 @@ interface LoginScreenProps {
   theme: ThemeMode;
   initialStaffId?: string;
   externalError?: string | null;
+  retryAfterUntil?: number | null;
   submitting: boolean;
   onToggleTheme: () => void;
   onLogin: (staffId: string) => void;
@@ -18,17 +19,50 @@ export function LoginScreen({
   theme,
   initialStaffId = '',
   externalError = null,
+  retryAfterUntil = null,
   submitting,
   onToggleTheme,
   onLogin,
 }: LoginScreenProps) {
   const [input, setInput] = useState(initialStaffId);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(() =>
+    retryAfterUntil ? Math.max(0, Math.ceil((retryAfterUntil - Date.now()) / 1000)) : 0,
+  );
 
+  useEffect(() => {
+    if (!retryAfterUntil) {
+      setRemainingSeconds(0);
+      return;
+    }
+
+    const updateRemaining = () => {
+      const next = Math.max(0, Math.ceil((retryAfterUntil - Date.now()) / 1000));
+      setRemainingSeconds(next);
+      return next;
+    };
+
+    if (updateRemaining() === 0) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (updateRemaining() === 0) {
+        window.clearInterval(timer);
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [retryAfterUntil]);
+
+  const isLocked = remainingSeconds > 0;
   const errorMessage = localError ?? externalError;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isLocked) return;
     const normalized = normalizeStaffId(input);
     if (!isValidStaffId(normalized)) {
       setLocalError('職員番号は6桁の数字で入力してください。');
@@ -116,13 +150,25 @@ export function LoginScreen({
               </div>
             )}
 
+            {isLocked && (
+              <div className="login-lockout-timer" role="status">
+                ロック解除まであと {remainingSeconds} 秒
+              </div>
+            )}
+
             <button
               type="submit"
               className="btn-primary login-submit-btn"
-              disabled={submitting || input.trim() === ''}
+              disabled={submitting || isLocked || input.trim() === ''}
             >
               <LogIn size={16} />
-              <span>{submitting ? '認証中...' : 'ログイン'}</span>
+              <span>
+                {submitting
+                  ? '認証中...'
+                  : isLocked
+                    ? `ロック中（${remainingSeconds}秒）`
+                    : 'ログイン'}
+              </span>
             </button>
           </form>
 
